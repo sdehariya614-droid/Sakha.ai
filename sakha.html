@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>सखा (Sakha) — तुम्हारा पर्सनल AI असिस्टेंट</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      overscroll-behavior-y: contain;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    .pulse-ring {
+      animation: pulseRing 1.4s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center font-bold text-white shadow-md shrink-0">
+        स
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-bold text-base leading-tight truncate">सखा AI</h1>
+          <span id="statusBadge" class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap">Key सेट करें</span>
+        </div>
+        <p id="activePersonaLabel" class="text-[11px] text-slate-400 truncate">मोड: सच्चा दोस्त (भाई)</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="tabChatBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition">चैट</button>
+      <button id="tabAppBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">मिनी-ऐप</button>
+      <button id="openSettingsBtn" type="button" aria-label="सेटिंग्स" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-medium shadow-lg border max-w-[90vw] text-center"></div>
+
+  <!-- Main Chat View -->
+  <main id="chatView" class="flex-1 flex flex-col max-w-3xl w-full mx-auto overflow-hidden">
+    <!-- Quick Action Chips -->
+    <div class="px-3 py-2 flex items-center gap-2 overflow-x-auto scrollbar-thin border-b border-slate-800/80 bg-slate-900/40 shrink-0">
+      <button type="button" data-quick="मेरे लिए एक 25 मिनट का स्टडी टाइमर (Pomodoro) मिनी-ऐप बनाओ।" class="quick-chip shrink-0 text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">⏱️ स्टडी टाइमर बनाएं</button>
+      <button type="button" data-quick="मेरे लिए रोज़ का पॉकेट मनी और खर्च ट्रैक करने वाला मिनी-ऐप बनाओ।" class="quick-chip shrink-0 text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition">💰 खर्च मैनेजर बनाएं</button>
+      <button type="button" data-quick="आज के लिए मुझे एक प्रैक्टिकल स्टडी प्लान और मोटिवेशन दो।" class="quick-chip shrink-0 text-xs px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">📚 आज का स्टडी प्लान</button>
+      <button type="button" id="clearChatBtn" class="shrink-0 text-xs px-3 py-1.5 rounded-full bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 transition">🗑️ चैट साफ़ करें</button>
+    </div>
+
+    <!-- Messages Area -->
+    <div id="messagesContainer" class="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin"></div>
+
+    <!-- Selected Image Preview -->
+    <div id="imagePreviewBar" class="hidden px-3 py-2 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <img id="previewThumb" src="" alt="चुनी गई फोटो" class="w-10 h-10 rounded-lg object-cover border border-slate-700" />
+        <span class="text-xs text-slate-300 truncate">फोटो अटैच हो गई है — अब सवाल पूछें</span>
+      </div>
+      <button id="removeImageBtn" type="button" class="text-xs px-2 py-1 rounded bg-slate-800 text-rose-300 hover:bg-slate-700">हटाएं</button>
+    </div>
+
+    <!-- Input Bar -->
+    <div class="p-2.5 bg-slate-900/95 border-t border-slate-800 shrink-0">
+      <form id="chatForm" class="flex items-end gap-2">
+        <label for="imageInput" title="कैमरा या फोटो चुनें" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer shrink-0 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <input id="imageInput" type="file" accept="image/*" class="hidden" />
+        </label>
+
+        <button id="micBtn" type="button" title="बोलकर पूछें" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+        </button>
+
+        <textarea id="promptInput" rows="1" placeholder="सखा से कुछ भी पूछें या मिनी-ऐप बनवाएं..." class="flex-1 bg-slate-800 text-slate-100 placeholder-slate-400 rounded-xl px-3.5 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 max-h-32"></textarea>
+
+        <button id="sendBtn" type="submit" class="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium shrink-0 transition disabled:opacity-50">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Mini-App Sandbox View -->
+  <section id="miniAppView" class="hidden flex-1 flex-col max-w-4xl w-full mx-auto p-3 gap-2">
+    <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+      <div>
+        <h2 class="text-sm font-semibold text-cyan-300">इंस्टेंट मिनी-ऐप कैनवास</h2>
+        <p class="text-[11px] text-slate-400">जब सखा कोई HTML टूल बनाएगा, वह यहाँ लाइव चलेगा।</p>
+      </div>
+      <button id="backToChatBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">चैट पर लौटें</button>
+    </div>
+    <div class="flex-1 min-h-[70vh] rounded-xl overflow-hidden border border-slate-800 bg-white">
+      <iframe id="miniAppFrame" title="Sakha Mini App" sandbox="allow-scripts allow-forms" class="w-full h-full min-h-[70vh] border-0"></iframe>
+    </div>
+  </section>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">सखा सेटिंग्स</h2>
+        <button id="closeSettingsBtn" type="button" class="text-slate-400 hover:text-white text-lg font-bold px-2">&times;</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="apiKeyInput" class="block text-xs font-medium text-slate-300">Gemini API Key (AIzaSy...)</label>
+        <input id="apiKeyInput" type="password" placeholder="यहाँ अपनी AIzaSy... चाबी पेस्ट करें" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <p class="text-[11px] text-slate-400">यह चाबी सिर्फ तुम्हारे फोन के लोकल ब्राउज़र में सेव रहती है।</p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="modelSelect" class="block text-xs font-medium text-slate-300">AI मॉडल चुनें</label>
+        <select id="modelSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (तेज़ और हल्का)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (स्मार्ट और बैलेंस्ड)</option>
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (एडवांस कोडिंग व रीज़निंग)</option>
+          <option value="custom">कस्टम मॉडल नाम लिखें</option>
+        </select>
+        <input id="customModelInput" type="text" placeholder="जैसे: gemini-2.5-flash-lite" class="hidden w-full mt-2 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="personaSelect" class="block text-xs font-medium text-slate-300">पर्सनैलिटी मोड (#15)</label>
+        <select id="personaSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="friend">सच्चा दोस्त / भाई (हिंग्लिश, सरल और मददगार)</option>
+          <option value="teacher">सख्त टीचर (पढ़ाई, नियम और सटीक टेस्टिंग)</option>
+          <option value="coder">कोडिंग एक्सपर्ट (साफ कोड और डिबगिंग)</option>
+          <option value="ayurveda">स्टडी और श्लोक गाइड (आसान संदर्भ व मेमोरी ट्रिक्स)</option>
+        </select>
+      </div>
+
+      <label class="flex items-center justify-between bg-slate-800/70 px-3 py-2.5 rounded-xl cursor-pointer">
+        <span class="text-xs font-medium text-slate-200">जवाब खुद बोलकर सुनाएं (Auto TTS)</span>
+        <input id="autoSpeakToggle" type="checkbox" class="w-4 h-4 accent-indigo-500" />
+      </label>
+
+      <button id="saveSettingsBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition">सेव करें</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        API_KEY: 'sakha_api_key',
+        MODEL: 'sakha_model',
+        CUSTOM_MODEL: 'sakha_custom_model',
+        PERSONA: 'sakha_persona',
+        AUTO_SPEAK: 'sakha_auto_speak',
+        HISTORY: 'sakha_chat_history',
+        MINI_APP: 'sakha_last_mini_app'
+      };
+
+      const PERSONAS = {
+        friend: {
+          label: 'सच्चा दोस्त (भाई)',
+          prompt: 'तुम "सखा" (Sakha) हो—यूज़र के एक सच्चे दोस्त और बड़े भाई जैसे देसी AI असिस्टेंट। हिंदी और हिंग्लिश में सरल, गर्मजोशी भरे और प्रैक्टिकल जवाब दो। जब भी यूज़र कोई मिनी-ऐप, कैलकुलेटर, टाइमर, क्विज़ या टूल बनाने को कहे, तो पूरा सेल्फ-कंटेन्ड HTML+CSS+JS कोड एक ```html कोड ब्लॉक के अंदर दो ताकि वह तुरंत चल सके।'
+        },
+        teacher: {
+          label: 'सख्त टीचर',
+          prompt: 'तुम "सखा" हो लेकिन अभी एक अनुशासित और सख्त टीचर के मोड में हो। पढ़ाई, समय की पाबंदी और कॉन्सेप्ट की गहराई पर ध्यान दो। अगर मिनी-ऐप या क्विज़ माँगा जाए तो पूरा कोड ```html ब्लॉक में दो।'
+        },
+        coder: {
+          label: 'कोडिंग एक्सपर्ट',
+          prompt: 'तुम "सखा" हो—एक तेज़ और अनुभवी सॉफ्टवेयर इंजीनियर। कम शब्दों में साफ, बग-फ्री कोड और तकनीकी समाधान दो। कोई भी वेब टूल माँगने पर पूरा सिंगल-फाइल कोड ```html ब्लॉक में दो।'
+        },
+        ayurveda: {
+          label: 'स्टडी व श्लोक गाइड',
+          prompt: 'तुम "सखा" हो—पढ़ाई, संस्कृत श्लोकों, कठिन किताबों और नोट्स को आसान भाषा में समझाने वाले गाइड। शब्द-दर-शब्द अर्थ, संदर्भ और याद रखने की आसान ट्रिक्स बताओ। मिनी-ऐप माँगने पर पूरा कोड ```html ब्लॉक में दो।'
+        }
+      };
+
+      function safeGet(key, fallback) {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+      }
+
+      const state = {
+        apiKey: safeGet(STORAGE_KEYS.API_KEY, ''),
+        model: safeGet(STORAGE_KEYS.MODEL, 'gemini-3.5-flash-lite'),
+        customModel: safeGet(STORAGE_KEYS.CUSTOM_MODEL, ''),
+        persona: safeGet(STORAGE_KEYS.PERSONA, 'friend'),
+        autoSpeak: safeGet(STORAGE_KEYS.AUTO_SPEAK, 'false') === 'true',
+        history: [],
+        pendingImage: null,
+        isLoading: false,
+        isListening: false
+      };
+
+      try {
+        const savedHistory = safeGet(STORAGE_KEYS.HISTORY, '[]');
+        const parsed = JSON.parse(savedHistory);
+        if (Array.isArray(parsed)) state.history = parsed;
+      } catch (e) {
+        state.history = [];
+      }
+
+      // DOM elements
+      const statusBadge = document.getElementById('statusBadge');
+      const activePersonaLabel = document.getElementById('activePersonaLabel');
+      const tabChatBtn = document.getElementById('tabChatBtn');
+      const tabAppBtn = document.getElementById('tabAppBtn');
+      const chatView = document.getElementById('chatView');
+      const miniAppView = document.getElementById('miniAppView');
+      const miniAppFrame = document.getElementById('miniAppFrame');
+      const backToChatBtn = document.getElementById('backToChatBtn');
+      const messagesContainer = document.getElementById('messagesContainer');
+      const chatForm = document.getElementById('chatForm');
+      const promptInput = document.getElementById('promptInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const micBtn = document.getElementById('micBtn');
+      const imageInput = document.getElementById('imageInput');
+      const imagePreviewBar = document.getElementById('imagePreviewBar');
+      const previewThumb = document.getElementById('previewThumb');
+      const removeImageBtn = document.getElementById('removeImageBtn');
+      const clearChatBtn = document.getElementById('clearChatBtn');
+      const toastBanner = document.getElementById('toastBanner');
+
+      // Settings modal elements
+      const settingsModal = document.getElementById('settingsModal');
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const modelSelect = document.getElementById('modelSelect');
+      const customModelInput = document.getElementById('customModelInput');
+      const personaSelect = document.getElementById('personaSelect');
+      const autoSpeakToggle = document.getElementById('autoSpeakToggle');
+      const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+
+      function showToast(msg, type) {
+        toastBanner.textContent = msg;
+        toastBanner.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-medium shadow-lg border max-w-[90vw] text-center ' +
+          (type === 'error' ? 'bg-rose-950 text-rose-200 border-rose-700' : 'bg-slate-800 text-cyan-200 border-slate-600');
+        toastBanner.classList.remove('hidden');
+        setTimeout(() => toastBanner.classList.add('hidden'), 3200);
+      }
+
+      function updateStatusUI() {
+        if (state.apiKey.trim()) {
+          statusBadge.textContent = 'तैयार है';
+          statusBadge.className = 'text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 whitespace-nowrap';
+        } else {
+          statusBadge.textContent = 'Key सेट करें';
+          statusBadge.className = 'text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap';
+        }
+        const p = PERSONAS[state.persona] || PERSONAS.friend;
+        activePersonaLabel.textContent = 'मोड: ' + p.label;
+      }
+
+      function switchTab(tab) {
+        if (tab === 'app') {
+          chatView.classList.add('hidden');
+          miniAppView.classList.remove('hidden');
+          miniAppView.classList.add('flex');
+          tabAppBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition';
+          tabChatBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        } else {
+          miniAppView.classList.add('hidden');
+          miniAppView.classList.remove('flex');
+          chatView.classList.remove('hidden');
+          tabChatBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition';
+          tabAppBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        }
+      }
+
+      function extractHtmlCode(text) {
+        const match = text.match(/```html\s*([\s\S]*?)```/i);
+        return match ? match[1].trim() : null;
+      }
+
+      function launchMiniApp(htmlCode) {
+        miniAppFrame.srcdoc = htmlCode;
+        safeSet(STORAGE_KEYS.MINI_APP, htmlCode);
+        switchTab('app');
+      }
+
+      function speakText(text) {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const clean = text.replace(/```[\s\S]*?```/g, 'कोड तैयार है।').replace(/[*#_`]/g, '');
+          const utter = new SpeechSynthesisUtterance(clean.slice(0, 600));
+          utter.lang = 'hi-IN';
+          utter.rate = 1.0;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          // Ignore TTS errors
+        }
+      }
+
+      function formatMessageText(text) {
+        const escaped = text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        return escaped
+          .replace(/```html([\s\S]*?)```/gi, '<div class="my-2 p-2.5 rounded-lg bg-slate-950 border border-cyan-800/60 text-[11px] text-cyan-200 font-mono overflow-x-auto">HTML मिनी-ऐप कोड तैयार है (ऊपर "मिनी-ऐप चलाएं" दबाएं)</div>')
+          .replace(/```([\s\S]*?)```/g, '<pre class="my-2 p-2.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono overflow-x-auto">$1</pre>')
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n/g, '<br>');
+      }
+
+      function renderMessages() {
+        messagesContainer.innerHTML = '';
+        if (state.history.length === 0) {
+          const welcome = document.createElement('div');
+          welcome.className = 'bg-slate-900/80 border border-slate-800 rounded-2xl p-4 text-sm text-slate-300 space-y-2';
+          welcome.innerHTML =
+            '<p class="font-semibold text-white">नमस्ते भाई! मैं सखा (Sakha) हूँ।</p>' +
+            '<p class="text-xs text-slate-400 leading-relaxed">ऊपर सेटिंग्स (⚙️) में अपनी Gemini API Key डालो और फिर मुझसे हिंदी, अंग्रेजी या हिंग्लिश में कुछ भी पूछो—चाहो तो ऊपर के बटन से तुरंत स्टडी टाइमर या खर्च मैनेजर बनवा लो।</p>';
+          messagesContainer.appendChild(welcome);
+          return;
+        }
+
+        state.history.forEach((msg) => {
+          const wrapper = document.createElement('div');
+          wrapper.className = msg.role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+          const bubble = document.createElement('div');
+          bubble.className = msg.role === 'user'
+            ? 'max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 bg-indigo-600 text-white text-sm shadow'
+            : 'max-w-[90%] rounded-2xl rounded-bl-sm px-3.5 py-2.5 bg-slate-800/90 border border-slate-700 text-slate-100 text-sm shadow space-y-2';
+
+          if (msg.imagePreview) {
+            const img = document.createElement('img');
+            img.src = msg.imagePreview;
+            img.alt = 'अपलोड की गई फोटो';
+            img.className = 'max-h-40 rounded-lg mb-2 border border-white/20';
+            bubble.appendChild(img);
+          }
+
+          const contentDiv = document.createElement('div');
+          contentDiv.className = 'leading-relaxed break-words';
+          contentDiv.innerHTML = formatMessageText(msg.text);
+          bubble.appendChild(contentDiv);
+
+          if (msg.role === 'model') {
+            const actions = document.createElement('div');
+            actions.className = 'flex items-center gap-2 pt-1';
+
+            const speakBtn = document.createElement('button');
+            speakBtn.type = 'button';
+            speakBtn.className = 'text-[11px] px-2 py-1 rounded-md bg-slate-700/80 hover:bg-slate-700 text-slate-200';
+            speakBtn.textContent = '🔊 सुनें';
+            speakBtn.addEventListener('click', () => speakText(msg.text));
+            actions.appendChild(speakBtn);
+
+            const htmlCode = extractHtmlCode(msg.text);
+            if (htmlCode) {
+              const runBtn = document.createElement('button');
+              runBtn.type = 'button';
+              runBtn.className = 'text-[11px] px-2.5 py-1 rounded-md bg-cyan-600 hover:bg-cyan-500 text-white font-medium';
+              runBtn.textContent = '🚀 मिनी-ऐप चलाएं';
+              runBtn.addEventListener('click', () => launchMiniApp(htmlCode));
+              actions.appendChild(runBtn);
+            }
+            bubble.appendChild(actions);
+          }
+
+          wrapper.appendChild(bubble);
+          messagesContainer.appendChild(wrapper);
+        });
+
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      }
+
+      async function sendToGemini(userText) {
+        if (!state.apiKey.trim()) {
+          showToast('पहले सेटिंग्स (⚙️) में अपनी Gemini API Key डालें', 'error');
+          openSettings();
+          return;
+        }
+        if (state.isLoading) return;
+
+        const activeModel = state.model === 'custom'
+          ? (state.customModel.trim() || 'gemini-3.5-flash-lite')
+          : state.model;
+
+        const userMsg = {
+          role: 'user',
+          text: userText,
+          imagePreview: state.pendingImage ? state.pendingImage.dataUrl : null,
+          imageBase64: state.pendingImage ? state.pendingImage.base64 : null,
+          imageMime: state.pendingImage ? state.pendingImage.mime : null
+        };
+
+        state.history.push(userMsg);
+        state.pendingImage = null;
+        imagePreviewBar.classList.add('hidden');
+        imageInput.value = '';
+        renderMessages();
+
+        state.isLoading = true;
+        sendBtn.disabled = true;
+
+        const typingDiv = document.createElement('div');
+        typingDiv.id = 'typingIndicator';
+        typingDiv.className = 'flex justify-start';
+        typingDiv.innerHTML = '<div class="px-3.5 py-2 rounded-2xl bg-slate-800 border border-slate-700 text-xs text-slate-400">सखा सोच रहा है...</div>';
+        messagesContainer.appendChild(typingDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        try {
+          const contents = state.history.slice(-12).map((item) => {
+            const parts = [{ text: item.text }];
+            if (item.imageBase64 && item.imageMime) {
+              parts.push({
+                inlineData: {
+                  mimeType: item.imageMime,
+                  data: item.imageBase64
+                }
+              });
+            }
+            return { role: item.role, parts };
+          });
+
+          const personaInfo = PERSONAS[state.persona] || PERSONAS.friend;
+          const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(activeModel) + ':generateContent';
+
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': state.apiKey.trim()
+            },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: personaInfo.prompt }]
+              },
+              contents: contents
+            })
+          });
+
+          const data = await response.json();
+          if (!response.ok) {
+            const errMsg = (data && data.error && data.error.message) ? data.error.message : 'API कॉल में समस्या आई';
+            throw new Error(errMsg);
+          }
+
+          const replyText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'माफ़ करना भाई, जवाब खाली आया।';
+          state.history.push({ role: 'model', text: replyText });
+          safeSet(STORAGE_KEYS.HISTORY, JSON.stringify(state.history.slice(-30)));
+          renderMessages();
+
+          const htmlCode = extractHtmlCode(replyText);
+          if (htmlCode) {
+            showToast('मिनी-ऐप तैयार है! "मिनी-ऐप चलाएं" पर टैप करें।', 'info');
+          }
+          if (state.autoSpeak) {
+            speakText(replyText);
+          }
+        } catch (err) {
+          state.history.push({
+            role: 'model',
+            text: 'एरर आया भाई: ' + err.message + '\n(कृपया सेटिंग्स में API Key और मॉडल का नाम चेक करें।)'
+          });
+          renderMessages();
+        } finally {
+          state.isLoading = false;
+          sendBtn.disabled = false;
+          const ind = document.getElementById('typingIndicator');
+          if (ind) ind.remove();
+        }
+      }
+
+      function openSettings() {
+        apiKeyInput.value = state.apiKey;
+        modelSelect.value = state.model;
+        customModelInput.value = state.customModel;
+        customModelInput.classList.toggle('hidden', state.model !== 'custom');
+        personaSelect.value = state.persona;
+        autoSpeakToggle.checked = state.autoSpeak;
+        settingsModal.classList.remove('hidden');
+      }
+
+      // Event Listeners
+      tabChatBtn.addEventListener('click', () => switchTab('chat'));
+      tabAppBtn.addEventListener('click', () => switchTab('app'));
+      backToChatBtn.addEventListener('click', () => switchTab('chat'));
+
+      openSettingsBtn.addEventListener('click', openSettings);
+      closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+      modelSelect.addEventListener('change', () => {
+        customModelInput.classList.toggle('hidden', modelSelect.value !== 'custom');
+      });
+
+      saveSettingsBtn.addEventListener('click', () => {
+        state.apiKey = apiKeyInput.value.trim();
+        state.model = modelSelect.value;
+        state.customModel = customModelInput.value.trim();
+        state.persona = personaSelect.value;
+        state.autoSpeak = autoSpeakToggle.checked;
+
+        safeSet(STORAGE_KEYS.API_KEY, state.apiKey);
+        safeSet(STORAGE_KEYS.MODEL, state.model);
+        safeSet(STORAGE_KEYS.CUSTOM_MODEL, state.customModel);
+        safeSet(STORAGE_KEYS.PERSONA, state.persona);
+        safeSet(STORAGE_KEYS.AUTO_SPEAK, String(state.autoSpeak));
+
+        updateStatusUI();
+        settingsModal.classList.add('hidden');
+        showToast('सेटिंग्स सेव हो गईं!', 'info');
+      });
+
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = promptInput.value.trim();
+        if (!text && !state.pendingImage) return;
+        promptInput.value = '';
+        promptInput.style.height = 'auto';
+        sendToGemini(text || 'इस फोटो को देखकर समझाओ।');
+      });
+
+      promptInput.addEventListener('input', () => {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = Math.min(promptInput.scrollHeight, 128) + 'px';
+      });
+
+      document.querySelectorAll('.quick-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const q = btn.getAttribute('data-quick');
+          if (q) sendToGemini(q);
+        });
+      });
+
+      clearChatBtn.addEventListener('click', () => {
+        state.history = [];
+        safeSet(STORAGE_KEYS.HISTORY, '[]');
+        renderMessages();
+        showToast('चैट हिस्ट्री साफ़ हो गई', 'info');
+      });
+
+      imageInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          const parts = String(dataUrl).split(',');
+          state.pendingImage = {
+            dataUrl: dataUrl,
+            base64: parts[1] || '',
+            mime: file.type || 'image/jpeg'
+          };
+          previewThumb.src = dataUrl;
+          imagePreviewBar.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      removeImageBtn.addEventListener('click', () => {
+        state.pendingImage = null;
+        imageInput.value = '';
+        imagePreviewBar.classList.add('hidden');
+      });
+
+      // Voice Input (Web Speech API)
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'hi-IN';
+        recognition.interimResults = false;
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          promptInput.value = (promptInput.value ? promptInput.value + ' ' : '') + transcript;
+        };
+        recognition.onerror = () => {
+          showToast('माइक की परमिशन नहीं मिली (HTTPS या localhost पर खोलें)', 'error');
+        };
+        recognition.onend = () => {
+          state.isListening = false;
+          micBtn.classList.remove('pulse-ring', 'bg-rose-600', 'text-white');
+        };
+      }
+
+      micBtn.addEventListener('click', () => {
+        if (!recognition) {
+          showToast('इस ब्राउज़र में वॉयस इनपुट सपोर्टेड नहीं है', 'error');
+          return;
+        }
+        if (state.isListening) {
+          recognition.stop();
+          return;
+        }
+        try {
+          state.isListening = true;
+          micBtn.classList.add('pulse-ring', 'bg-rose-600', 'text-white');
+          recognition.start();
+        } catch (e) {
+          state.isListening = false;
+          micBtn.classList.remove('pulse-ring', 'bg-rose-600', 'text-white');
+        }
+      });
+
+      // Initialize
+      updateStatusUI();
+      renderMessages();
+      const lastApp = safeGet(STORAGE_KEYS.MINI_APP, '');
+      if (lastApp) {
+        miniAppFrame.srcdoc = lastApp;
+      } else {
+        miniAppFrame.srcdoc = '<!DOCTYPE html><html><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;color:#475569;text-align:center;padding:20px;"><div><h3>मिनी-ऐप कैनवास खाली है</h3><p>चैट में सखा से कोई कैलकुलेटर, टाइमर या टूल बनाने को कहें!</p></div></body></html>';
+      }
+    })();
+  </script>
+</body>
+</html>
