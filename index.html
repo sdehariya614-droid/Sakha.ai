@@ -67,6 +67,10 @@
     .robot-talking .robot-core-glow { box-shadow: 0 0 22px rgba(0, 240, 255, 0.95), inset 0 0 12px rgba(0, 240, 255, 0.8); background: rgba(0, 240, 255, 0.45); }
     .robot-wave-bar { width: 3px; border-radius: 999px; background: #00f0ff; box-shadow: 0 0 6px #00f0ff; height: 4px; opacity: 0; transition: opacity 0.2s; }
     .robot-talking .robot-wave-bar { opacity: 1; animation: robotWaveBar 0.45s ease-in-out infinite; }
+    .top-wave-bar { width: 2.5px; border-radius: 999px; background: #00f0ff; box-shadow: 0 0 6px #00f0ff; height: 5px; opacity: 0.45; }
+    .robot-talking .top-wave-bar { opacity: 1; animation: robotWaveBar 0.4s ease-in-out infinite; }
+    .robot-talking .top-wave-bar:nth-child(odd) { animation-delay: 0.15s; }
+    .robot-talking .top-wave-bar:nth-child(3n) { animation-delay: 0.25s; }
     @keyframes spinCoreRing {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
@@ -100,50 +104,66 @@
       <button id="hudNotifHotspot" type="button" aria-label="Notifications" class="hotspot" style="left:73%; top:1.5%; width:12%; height:6.5%;"></button>
       <button id="openSettingsBtn" type="button" aria-label="Settings" class="hotspot" style="left:86%; top:1.5%; width:12%; height:6.5%;"></button>
 
-      <!-- Left 5 Separate Telemetry Boxes (cleanly covering fake printed numbers) -->
+      <!-- Top Mini-Robot Blink & Live Animated Soundwave -->
+      <div id="topRobotAnim" class="pointer-events-none absolute inset-x-0 top-0 h-[20%]">
+        <div class="robot-eye-idle absolute rounded-full bg-cyan-300/65 blur-[2px]" style="left:14.2%; top:62%; width:8.5%; height:14%;"></div>
+        <div id="topWaveBars" class="absolute flex items-center justify-center gap-[3px] bg-[#020c1b]/85 rounded px-1" style="left:66.5%; top:58%; width:28%; height:26%;">
+          <span class="top-wave-bar"></span><span class="top-wave-bar"></span><span class="top-wave-bar"></span>
+          <span class="top-wave-bar"></span><span class="top-wave-bar"></span><span class="top-wave-bar"></span>
+          <span class="top-wave-bar"></span><span class="top-wave-bar"></span><span class="top-wave-bar"></span>
+          <span class="top-wave-bar"></span><span class="top-wave-bar"></span><span class="top-wave-bar"></span>
+        </div>
+      </div>
+
+      <!-- Left 5 Separate Telemetry Boxes (100% covering fake printed values & bars) -->
       <button type="button" id="boxCpuBtn" aria-label="CPU Temp" class="hotspot" style="left:2%; top:21.2%; width:26%; height:5.8%;"></button>
-      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex items-center justify-between" style="left:9.6%; top:23.1%; width:17.2%; height:3.1%;">
-        <span id="hudLiveTemp" class="text-[9px] font-hud font-bold text-cyan-300 truncate">--°C</span>
+      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex flex-col justify-center" style="left:9.0%; top:21.6%; width:18.4%; height:5.2%;">
+        <span class="text-[7px] text-cyan-400/80 leading-none">CPU</span>
+        <span id="hudLiveTemp" class="text-[9px] font-hud font-bold text-cyan-300 truncate leading-tight">--°C</span>
       </div>
 
       <button type="button" id="boxRamBtn" aria-label="RAM" class="hotspot" style="left:2%; top:27.5%; width:26%; height:5.8%;"></button>
-      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex items-center justify-between" style="left:9.6%; top:29.4%; width:17.2%; height:3.1%;">
-        <span id="hudLiveRam" class="text-[9px] font-hud font-bold text-cyan-300 truncate">--%</span>
+      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex flex-col justify-center" style="left:9.0%; top:27.9%; width:18.4%; height:5.2%;">
+        <span class="text-[7px] text-cyan-400/80 leading-none">RAM</span>
+        <span id="hudLiveRam" class="text-[9px] font-hud font-bold text-cyan-300 truncate leading-tight">--%</span>
       </div>
 
       <button type="button" id="boxBatBtn" aria-label="Battery" class="hotspot" style="left:2%; top:33.8%; width:26%; height:5.8%;"></button>
-      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex items-center justify-between" style="left:9.6%; top:35.7%; width:17.2%; height:3.1%;">
-        <span id="hudLiveBat" class="text-[9px] font-hud font-bold text-emerald-300 truncate">--%</span>
+      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex flex-col justify-center" style="left:9.0%; top:34.2%; width:18.4%; height:5.2%;">
+        <span class="text-[7px] text-emerald-400/80 leading-none">Battery</span>
+        <span id="hudLiveBat" class="text-[9px] font-hud font-bold text-emerald-300 truncate leading-tight">--%</span>
       </div>
 
       <button type="button" id="boxStorBtn" aria-label="Storage" class="hotspot" style="left:2%; top:40.2%; width:26%; height:5.8%;"></button>
-      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex items-center" style="left:9.6%; top:42.1%; width:17.2%; height:3.1%;">
-        <span id="hudLiveStor" class="text-[8px] font-hud font-bold text-cyan-200 truncate">-- GB</span>
+      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex flex-col justify-center" style="left:9.0%; top:40.6%; width:18.4%; height:5.2%;">
+        <span class="text-[7px] text-cyan-400/80 leading-none">Storage</span>
+        <span id="hudLiveStor" class="text-[8px] font-hud font-bold text-cyan-200 truncate leading-tight">-- GB</span>
       </div>
 
       <button type="button" id="boxNetBtn" aria-label="Network" class="hotspot" style="left:2%; top:46.5%; width:26%; height:5.8%;"></button>
-      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex items-center" style="left:9.6%; top:48.4%; width:17.2%; height:3.1%;">
-        <span id="hudLiveNet" class="text-[8px] font-bold text-emerald-300 truncate">Online</span>
+      <div class="pointer-events-none absolute bg-[#020c1b] px-1.5 rounded flex flex-col justify-center" style="left:9.0%; top:46.9%; width:18.4%; height:5.2%;">
+        <span class="text-[7px] text-emerald-400/80 leading-none">Network</span>
+        <span id="hudLiveNet" class="text-[8px] font-bold text-emerald-300 truncate leading-tight">Online</span>
       </div>
 
       <!-- Right 3 Separate Boxes: Real Weather+GPS, Real Clock+Date, Today's Plan -->
       <button type="button" id="boxWeatherBtn" aria-label="Weather & Location" class="hotspot" style="left:72%; top:21.2%; width:26%; height:8.2%;"></button>
-      <div class="pointer-events-none absolute flex flex-col justify-center bg-[#020c1b] px-1.5 rounded" style="left:80.5%; top:21.7%; width:16.5%; height:4.4%;">
+      <div class="pointer-events-none absolute flex flex-col justify-center bg-[#020c1b] px-1.5 rounded" style="left:79.8%; top:21.4%; width:17.6%; height:4.8%;">
         <span id="hudLiveWeather" class="font-hud text-[10px] font-bold text-amber-300 leading-tight">--°C</span>
         <span id="hudLiveCond" class="text-[7px] text-cyan-200/90 leading-tight truncate">Weather</span>
       </div>
-      <div class="pointer-events-none absolute flex items-center justify-center bg-[#020c1b] px-1 rounded" style="left:73.2%; top:26.2%; width:23.8%; height:2.8%;">
+      <div class="pointer-events-none absolute flex items-center justify-center bg-[#020c1b] px-1 rounded" style="left:72.6%; top:26.1%; width:24.8%; height:3.3%;">
         <span id="hudLiveCity" class="text-[8px] font-semibold text-amber-300 truncate">GPS Off</span>
       </div>
 
-      <button type="button" id="boxClockBtn" aria-label="Clock & Alarm" class="hotspot" style="left:72%; top:30.0%; width:26%; height:6.6%;"></button>
-      <div class="pointer-events-none absolute flex flex-col items-center justify-center bg-[#020c1b] rounded px-1" style="left:73.0%; top:30.2%; width:24.2%; height:6.2%;">
+      <button type="button" id="boxClockBtn" aria-label="Clock & Alarm" class="hotspot" style="left:72%; top:29.8%; width:26%; height:7.4%;"></button>
+      <div class="pointer-events-none absolute flex flex-col items-center justify-center bg-[#020c1b] rounded px-1" style="left:72.4%; top:29.8%; width:25.0%; height:7.4%;">
         <span id="hudLiveClock" class="font-hud text-[11px] font-bold text-cyan-300 leading-tight">--:--</span>
         <span id="hudLiveDate" class="text-[8px] font-semibold text-cyan-200 leading-tight">--</span>
       </div>
 
       <button type="button" id="hudPlanQuickBtn" aria-label="Today Plan Header" class="hotspot" style="left:72%; top:37.4%; width:26%; height:3.4%;"></button>
-      <div id="hudPlanList" class="absolute flex flex-col justify-between bg-[#020c1b] rounded px-1.5 py-1" style="left:73.0%; top:40.9%; width:24.2%; height:10.8%;">
+      <div id="hudPlanList" class="absolute flex flex-col justify-between bg-[#020c1b] rounded px-1.5 py-1" style="left:72.6%; top:40.8%; width:24.8%; height:11.1%;">
         <button type="button" data-plan-idx="0" class="hud-plan-item text-left text-[8px] font-semibold text-cyan-200 truncate flex items-center gap-1"><span class="plan-dot text-cyan-400">[ ]</span><span>Study English</span></button>
         <button type="button" data-plan-idx="1" class="hud-plan-item text-left text-[8px] font-semibold text-cyan-200 truncate flex items-center gap-1"><span class="plan-dot text-cyan-400">[ ]</span><span>Project Work</span></button>
         <button type="button" data-plan-idx="2" class="hud-plan-item text-left text-[8px] font-semibold text-cyan-200 truncate flex items-center gap-1"><span class="plan-dot text-cyan-400">[ ]</span><span>Rest Well</span></button>
@@ -185,7 +205,7 @@
       <!-- Bottom Command Bar Overlaid Directly Over Photo Box -->
       <form id="hudCommandForm" class="absolute flex items-center" style="left:3%; top:86.8%; width:94%; height:7.2%;">
         <button id="hudMicBtn" type="button" aria-label="Speak Command" class="h-full w-[13%] rounded-xl bg-transparent cursor-pointer"></button>
-        <input id="hudPromptInput" type="text" placeholder="Type or Speak a Command..." class="flex-1 h-full bg-[#020c1b]/90 text-cyan-200 placeholder-cyan-400/70 text-xs px-2.5 rounded-lg border border-cyan-400/30 focus:outline-none focus:border-cyan-300" />
+        <input id="hudPromptInput" type="text" placeholder="Type or Speak a Command..." class="flex-1 h-full bg-[#020c1b] text-cyan-200 placeholder-cyan-400/70 text-xs px-2.5 rounded-lg border border-cyan-400/30 focus:outline-none focus:border-cyan-300" />
         <button type="submit" aria-label="Send Command" class="h-full w-[14%] rounded-xl bg-transparent cursor-pointer"></button>
       </form>
     </div>
@@ -245,6 +265,13 @@
       <h2 class="font-hud text-xs font-bold text-cyan-300">5-AI COUNCIL (एक सवाल - 5 विशेषज्ञ राय)</h2>
       <textarea id="councilInput" rows="2" placeholder="सवाल लिखें जिस पर 5 अलग AI राय चाहिए..." class="w-full bg-[#010917] border border-cyan-500/40 rounded-xl px-3 py-2 text-xs text-cyan-200 resize-none"></textarea>
       <button id="runCouncilBtn" type="button" class="w-full py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">सभी 5 AI की राय लाएं</button>
+      <div class="grid grid-cols-5 gap-1.5 pt-1">
+        <button type="button" data-ai-url="https://chatgpt.com/?q=" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">ChatGPT</button>
+        <button type="button" data-ai-url="https://claude.ai/new?q=" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">Claude</button>
+        <button type="button" data-ai-url="https://www.perplexity.ai/search?q=" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">Perplexity</button>
+        <button type="button" data-ai-url="https://gemini.google.com/app" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">Gemini</button>
+        <button type="button" data-ai-url="https://www.google.com/search?q=" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">Google</button>
+      </div>
     </div>
     <div id="councilResults" class="space-y-2.5 pb-4"></div>
   </section>
@@ -668,24 +695,43 @@
         setTimeout(() => toastBanner.classList.add('hidden'), 3000);
       }
 
+      let currentViewName = 'hud';
       function openView(name) {
+        currentViewName = name || 'hud';
         Object.keys(views).forEach((k) => {
-          const on = k === name;
+          const on = k === currentViewName;
           views[k].classList.toggle('hidden', !on);
           views[k].classList.toggle('flex', on);
         });
-        subHeader.classList.toggle('hidden', name === 'hud');
-        subHeader.classList.toggle('flex', name !== 'hud');
-        if (titles[name]) subPageTitle.textContent = titles[name];
-        if (name === 'system') updateBridgeUI();
+        subHeader.classList.toggle('hidden', currentViewName === 'hud');
+        subHeader.classList.toggle('flex', currentViewName !== 'hud');
+        if (titles[currentViewName]) subPageTitle.textContent = titles[currentViewName];
+        if (currentViewName === 'system') updateBridgeUI();
       }
+      window.sakhaHandleBack = function () {
+        if (!settingsModal.classList.contains('hidden')) {
+          settingsModal.classList.add('hidden');
+          return true;
+        }
+        if (currentViewName !== 'hud') {
+          openView('hud');
+          return true;
+        }
+        return false;
+      };
 
       function speakText(text) {
         if (!('speechSynthesis' in window)) return;
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(text.replace(/```[\s\S]*?```/g, 'कोड तैयार है।').replace(/[*#_`]/g, '').slice(0, 500));
-          u.lang = 'hi-IN'; window.speechSynthesis.speak(u);
+          u.lang = 'hi-IN';
+          const rp = document.getElementById('centerRobotPulse');
+          const tr = document.getElementById('topRobotAnim');
+          u.onstart = () => { if (rp) rp.classList.add('robot-talking'); if (tr) tr.classList.add('robot-talking'); };
+          u.onend = () => { if (rp) rp.classList.remove('robot-talking'); if (tr) tr.classList.remove('robot-talking'); };
+          u.onerror = () => { if (rp) rp.classList.remove('robot-talking'); if (tr) tr.classList.remove('robot-talking'); };
+          window.speechSynthesis.speak(u);
         } catch (e) {}
       }
 
@@ -753,7 +799,32 @@
         if (t.includes('ऊपर स्क्रॉल') || t.includes('scroll up')) { window.SakhaBridge.scrollScreen('up'); return 'ऊपर स्क्रॉल कर दिया।'; }
         if (t.includes('स्क्रीन पढ़ो') || t.includes('read screen')) { return 'स्क्रीन पर लिखा है:\n' + (window.SakhaBridge.readScreenText() || 'कुछ नहीं मिला।'); }
 
-        const clickMatch = cleanRaw.match(/^(?:दबाओ|क्लिक करो|टैप करो|click|tap)\s+(.+)$/i);
+        if (t.includes('बैक करो') || t.includes('वापस जाओ') || t === 'back') {
+          const ok = window.SakhaBridge.globalAction && window.SakhaBridge.globalAction('back');
+          return ok ? 'बैक कर दिया।' : 'बैक करने के लिए Accessibility ऑन करें।';
+        }
+        if (t.includes('होम जाओ') || t.includes('होम स्क्रीन') || t === 'home') {
+          const ok = window.SakhaBridge.globalAction && window.SakhaBridge.globalAction('home');
+          return ok ? 'होम स्क्रीन पर आ गए।' : 'होम जाने के लिए Accessibility ऑन करें।';
+        }
+        if (t.includes('नोटिफिकेशन खोलो') || t.includes('notifications')) {
+          const ok = window.SakhaBridge.globalAction && window.SakhaBridge.globalAction('notifications');
+          return ok ? 'नोटिफिकेशन पैनल खोल दिया।' : 'Accessibility ऑन करें।';
+        }
+        if (t.includes('बीच में टच') || t.includes('सेंटर टच') || t.includes('tap center')) {
+          const ok = window.SakhaBridge.tapScreenPercent && window.SakhaBridge.tapScreenPercent(0.5, 0.5);
+          return ok ? 'स्क्रीन के बीच में टच कर दिया!' : 'टच के लिए Accessibility ऑन करें।';
+        }
+        if (t.includes('ऊपर टच') || t.includes('tap top')) {
+          const ok = window.SakhaBridge.tapScreenPercent && window.SakhaBridge.tapScreenPercent(0.5, 0.25);
+          return ok ? 'स्क्रीन के ऊपर टच कर दिया!' : 'टच के लिए Accessibility ऑन करें।';
+        }
+        if (t.includes('नीचे टच') || t.includes('tap bottom')) {
+          const ok = window.SakhaBridge.tapScreenPercent && window.SakhaBridge.tapScreenPercent(0.5, 0.8);
+          return ok ? 'स्क्रीन के नीचे टच कर दिया!' : 'टच के लिए Accessibility ऑन करें।';
+        }
+
+        const clickMatch = cleanRaw.match(/^(?:दबाओ|क्लिक करो|टैप करो|टच करो|click|tap|touch)\s+(.+)$/i);
         if (clickMatch) {
           const ok = window.SakhaBridge.clickTextOnScreen(clickMatch[1].trim());
           return ok ? ('"' + clickMatch[1].trim() + '" पर क्लिक कर दिया!') : ('"' + clickMatch[1].trim() + '" बटन स्क्रीन पर नहीं मिला।');
@@ -1049,6 +1120,17 @@
       });
       document.getElementById('sendToCouncilBtn').addEventListener('click', () => { const q = promptInput.value.trim(); openView('council'); if (q) { councilInput.value = q; runFiveAiCouncil(q); } });
       document.getElementById('runCouncilBtn').addEventListener('click', () => runFiveAiCouncil(councilInput.value));
+
+      document.querySelectorAll('.council-ext-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          const q = (councilInput.value || '').trim();
+          if (q && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(q).catch(() => {});
+          const base = b.getAttribute('data-ai-url');
+          const url = base.includes('=') && q ? (base + encodeURIComponent(q)) : base;
+          openLinkOrApp('web', url, b.textContent);
+        });
+      });
+
       document.getElementById('optimizePromptBtn').addEventListener('click', async () => {
         const raw = promptInput.value.trim(); if (!raw) { showToast('पहले कुछ लिखें', 'error'); return; }
         if (state.provider === 'gemini' && !state.apiKey.trim()) { openSettings(); return; }
@@ -1147,20 +1229,29 @@
         showToast('अलार्म सेट!', 'info');
       });
 
+      window.onSakhaVoiceResult = function (txt) {
+        if (!txt) return;
+        promptInput.value = txt; hudPromptInput.value = txt;
+        sendToGemini(txt);
+      };
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       let rec = null;
       if (SR) {
         rec = new SR(); rec.lang = 'hi-IN'; rec.interimResults = false;
         rec.onresult = (e) => {
           const txt = e.results[0][0].transcript;
-          promptInput.value = txt; hudPromptInput.value = txt;
+          window.onSakhaVoiceResult(txt);
         };
-        rec.onend = () => { state.isListening = false; micBtn.classList.remove('pulse-ring', 'bg-rose-600'); };
+        rec.onend = () => { state.isListening = false; micBtn.classList.remove('pulse-ring', 'bg-rose-600'); document.getElementById('centerRobotPulse')?.classList.remove('robot-talking'); };
       }
       function toggleVoice() {
-        if (!rec) { showToast('वॉयस उपलब्ध नहीं', 'error'); return; }
+        if (hasBridge() && typeof window.SakhaBridge.startNativeVoiceInput === 'function') {
+          window.SakhaBridge.startNativeVoiceInput();
+          return;
+        }
+        if (!rec) { showToast('वॉयस उपलब्ध नहीं (नया Sakha APK v3.4 इंस्टॉल करें)', 'error'); return; }
         if (state.isListening) { rec.stop(); return; }
-        try { state.isListening = true; micBtn.classList.add('pulse-ring', 'bg-rose-600'); rec.start(); } catch (e) {}
+        try { state.isListening = true; micBtn.classList.add('pulse-ring', 'bg-rose-600'); document.getElementById('centerRobotPulse')?.classList.add('robot-talking'); rec.start(); } catch (e) {}
       }
       micBtn.addEventListener('click', toggleVoice);
       hudMicBtn.addEventListener('click', toggleVoice);
@@ -1236,6 +1327,27 @@
           cEl.className = 'text-[8px] font-semibold text-amber-300 truncate';
         }, { timeout: 8000, enableHighAccuracy: false });
       }
+
+
+      let bootGreeted = false;
+      function playBootGreeting() {
+        if (bootGreeted) return;
+        bootGreeted = true;
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const g = new SpeechSynthesisUtterance('Hello Suraj. I am your SAKHA AI. System diagnostics complete and all protocols are active. I am ready to assist you. How can I help you today?');
+            g.lang = 'en-IN'; g.rate = 1.0;
+            const rp = document.getElementById('centerRobotPulse');
+            const tr = document.getElementById('topRobotAnim');
+            g.onstart = () => { if (rp) rp.classList.add('robot-talking'); if (tr) tr.classList.add('robot-talking'); };
+            g.onend = () => { if (rp) rp.classList.remove('robot-talking'); if (tr) tr.classList.remove('robot-talking'); };
+            g.onerror = () => { if (rp) rp.classList.remove('robot-talking'); if (tr) tr.classList.remove('robot-talking'); };
+            window.speechSynthesis.speak(g);
+          } catch (e) {}
+        }
+      }
+      document.getElementById('hudView')?.addEventListener('pointerdown', playBootGreeting, { once: true });
 
       refreshHudTelemetry();
       setInterval(refreshHudTelemetry, 15000);
@@ -1363,18 +1475,18 @@
       // Complete 124 Interactive Features Registry
       const ALL_124_FEATURES = [
         [1, "नेचुरल लैंग्वेज चैट", "chat", ""],
-        [2, "स्क्रीन रीडिंग", "system", ""],
-        [3, "ऑटो-टच और स्क्रॉलिंग", "system", ""],
-        [4, "ऐप स्विचिंग व लॉन्चर", "system", ""],
+        [2, "स्क्रीन रीडिंग", "system", "sysCardAcc"],
+        [3, "ऑटो-टच और स्क्रॉलिंग", "system", "sysCardAcc"],
+        [4, "ऐप स्विचिंग व लॉन्चर", "system", "sysCardHw"],
         [5, "लाइव इंटरनेट सर्च", "chat", "इंटरनेट से आज की ताज़ा मुख्य जानकारी ढूँढकर बताओ।"],
-        [6, "बल्क फॉलो/अनफॉलो एजेंट", "system", ""],
-        [7, "फ्लोटिंग बबल (Overlay)", "system", ""],
-        [8, "कस्टम शॉर्टकट जेस्चर (Shake)", "system", ""],
-        [9, "लाइव स्क्रीन ट्रांसलेटर", "system", ""],
-        [10, "सेफ्टी गार्ड (Confirmation)", "system", ""],
-        [11, "कस्टम वेक-वर्ड (हे सखा)", "system", ""],
+        [6, "बल्क फॉलो/अनफॉलो एजेंट", "system", "sysCardAcc"],
+        [7, "फ्लोटिंग बबल (Overlay)", "system", "sysCardBubble"],
+        [8, "कस्टम शॉर्टकट जेस्चर (Shake)", "system", "sysCardBubble"],
+        [9, "लाइव स्क्रीन ट्रांसलेटर", "system", "sysCardAcc"],
+        [10, "सेफ्टी गार्ड (Confirmation)", "system", "sysCardAcc"],
+        [11, "कस्टम वेक-वर्ड (हे सखा)", "system", "sysCardBubble"],
         [12, "इंसान जैसी आवाज़ (TTS)", "chat", "नमस्ते भाई, अपनी आवाज़ टेस्ट करके बताओ।"],
-        [13, "वॉयस लॉक (Biometrics)", "system", ""],
+        [13, "वॉयस लॉक व सिक्योरिटी", "system", "sysCardVault"],
         [14, "इमोशन और मूड डिटेक्टर", "chat", "मेरे अभी के मूड को समझकर मुझसे बात करो और मोटिवेट करो।"],
         [15, "पर्सनैलिटी स्विचर", "settings", ""],
         [16, "वॉयस क्लोनिंग और डबिंग", "chat", "किसी हिंदी स्क्रिप्ट को डबिंग स्टाइल में लिखकर दिखाओ।"],
@@ -1385,8 +1497,8 @@
         [21, "कैमरा विज़न (Study Help)", "vision", ""],
         [22, "ऑटो-नोट्स मेकर", "expense", ""],
         [23, "पर्सनल इंग्लिश कोच", "tools", ""],
-        [24, "मोटिवेशन और फोकस मोड", "system", ""],
-        [25, "स्मार्ट रिमाइंडर और शेड्यूल", "system", ""],
+        [24, "मोटिवेशन और फोकस मोड", "system", "sysCardBubble"],
+        [25, "स्मार्ट रिमाइंडर और शेड्यूल", "system", "sysCardHw"],
         [26, "कहानियों का लाइव थिएटर", "tools", ""],
         [27, "डेली मॉर्निंग ब्रीफिंग", "tools", ""],
         [28, "ड्रीम और आइडिया जर्नल", "expense", ""],
@@ -1403,19 +1515,19 @@
         [39, "ऑटोनॉमस नाइट रिसर्चर", "chat", "AI और भविष्य की तकनीक पर एक गहरी रिसर्च रिपोर्ट तैयार करो।"],
         [40, "गेमिंग को-पायलट", "vision", ""],
         [41, "लॉन्ग-टर्म मेमोरी", "expense", ""],
-        [42, "स्मार्ट क्लिपबोर्ड हिस्ट्री", "system", ""],
-        [43, "सीक्रेट वॉल्ट", "system", ""],
-        [44, "इंट्रूडर अलर्ट (फ्रंट कैमरा)", "system", ""],
-        [45, "फेक कॉल और स्पैम शील्ड", "system", ""],
+        [42, "स्मार्ट क्लिपबोर्ड व नोट्स", "expense", ""],
+        [43, "सीक्रेट वॉल्ट", "system", "sysCardVault"],
+        [44, "इंट्रूडर अलर्ट (फ्रंट कैमरा)", "system", "sysCardVault"],
+        [45, "स्कैम व स्पैम सुरक्षा जांच", "tools", ""],
         [46, "फेक न्यूज़ और स्कैम डिटेक्टर", "tools", ""],
         [47, "स्मार्ट डॉक्यूमेंट स्कैनर", "vision", ""],
         [48, "पॉकेट मनी और खर्च मैनेजर", "expense", ""],
         [49, "पर्सनल हेल्थ व रूटीन कोच", "chat", "आँखों की सुरक्षा, पानी पीने और पढ़ाई के लिए एक हेल्थ रूटीन बनाओ।"],
-        [50, "टाइम-कैप्सूल (Future Vault)", "system", ""],
-        [51, "स्मार्ट होम व टॉर्च कंट्रोल", "system", ""],
-        [52, "Bluetooth और Wi-Fi ऑटोमेशन", "system", ""],
+        [50, "टाइम-कैप्सूल (Future Vault)", "expense", ""],
+        [51, "स्मार्ट होम व टॉर्च कंट्रोल", "system", "sysCardHw"],
+        [52, "Bluetooth और Wi-Fi ऑटोमेशन", "system", "sysCardHw"],
         [53, "PC / लैपटॉप रिमोट कंट्रोल", "chat", "मोबाइल से PC कंट्रोल करने के लिए Python WebSocket सर्वर कोड दो।"],
-        [54, "सेंसर और वातावरण की समझ", "system", ""],
+        [54, "सेंसर और वातावरण की समझ", "hud", ""],
         [55, "लाइव वीडियो कॉल असिस्टेंट", "vision", ""],
         [56, "क्रॉस-डिवाइस सिंक", "expense", ""],
         [57, "सेल्फ-इवॉल्विंग रूल्स", "chat", "मेरे लिए 3 स्मार्ट डेली ऑटोमेशन नियम लिखो।"],
@@ -1426,13 +1538,13 @@
         [62, "लाइव दो-तरफ़ा इंटरप्रेटर", "chat", "हिंदी और अंग्रेजी के बीच लाइव दो-तरफ़ा अनुवादक बनो।"],
         [63, "फॉर्म फिलिंग और ड्राफ्टिंग", "tools", ""],
         [64, "RAG (किताबों का डेटाबेस)", "tools", ""],
-        [65, "Function Calling इंजन", "system", ""],
+        [65, "Function Calling इंजन", "kali", ""],
         [66, "स्मार्ट मॉडल राउटर", "settings", ""],
         [67, "होलोग्राफिक AI Core", "hud", ""],
         [68, "लाइव HUD विजेट", "hud", ""],
         [69, "मल्टी AI एजेंट (5-AI Council)", "council", ""],
         [70, "टास्क प्लानर", "chat", "मेरे बड़े प्रोजेक्ट को 5 छोटे स्टेप्स में बाँटकर प्लान बनाओ।"],
-        [71, "स्मार्ट परमिशन सेंटर", "system", ""],
+        [71, "स्मार्ट परमिशन सेंटर", "system", "sysCardAcc"],
         [72, "AI कमांड हिस्ट्री", "chat", ""],
         [73, "स्मार्ट सर्च बार", "more", ""],
         [74, "AI फाइल मैनेजर", "expense", ""],
@@ -1440,7 +1552,7 @@
         [76, "नेटवर्क एनालाइजर", "hud", ""],
         [77, "स्मार्ट नोटिफिकेशन सेंटर", "hud", ""],
         [78, "AI नोटिफिकेशन समरी", "chat", "मेरे ज़रूरी नोटिफिकेशन का छोटा सारांश बनाओ।"],
-        [79, "स्मार्ट ऐप लॉन्चर", "system", ""],
+        [79, "स्मार्ट ऐप लॉन्चर", "system", "sysCardHw"],
         [80, "कस्टम HUD थीम स्टूडियो", "hud", ""],
         [81, "3D AI अवतार", "hud", ""],
         [82, "AI स्टेटस इंडिकेटर", "hud", ""],
@@ -1459,30 +1571,30 @@
         [95, "AI माइंड मैप मेकर", "chat", "मेरे दिए विषय का एक इंटरैक्टिव माइंड-मैप HTML मिनी-ऐप बनाओ।"],
         [96, "स्मार्ट कैलकुलेटर", "chat", "मेरे लिए एक साइंटिफिक JARVIS स्टाइल कैलकुलेटर HTML मिनी-ऐप बनाओ।"],
         [97, "AI ट्रांसलेशन हिस्ट्री", "chat", ""],
-        [98, "स्मार्ट ऑफलाइन मोड", "system", ""],
+        [98, "स्मार्ट ऑफलाइन मोड", "settings", ""],
         [99, "AI ज्ञान लाइब्रेरी", "tools", ""],
         [100, "AI चैट बैकअप", "expense", ""],
         [101, "डिवाइस हेल्थ डैशबोर्ड", "hud", ""],
-        [102, "स्मार्ट ऐप उपयोग रिपोर्ट", "system", ""],
-        [103, "AI फोकस डैशबोर्ड", "system", ""],
-        [104, "रूटीन ऑटोमेशन बिल्डर", "system", ""],
+        [102, "स्मार्ट ऐप उपयोग रिपोर्ट", "chat", "मेरे दिन के मोबाइल उपयोग को कम करने और फोकस बढ़ाने का स्मार्ट प्लान बनाओ।"],
+        [103, "AI फोकस डैशबोर्ड", "system", "sysCardBubble"],
+        [104, "रूटीन ऑटोमेशन बिल्डर", "chat", "मेरे लिए एक डेली रूटीन और टाइम-टेबल HTML मिनी-ऐप बनाओ।"],
         [105, "कस्टम कमांड लाइब्रेरी", "more", ""],
         [106, "AI प्लगइन सिस्टम", "hub", ""],
         [107, "AI मॉडल सेटिंग्स", "settings", ""],
         [108, "AI खर्च ट्रैकर", "expense", ""],
         [109, "AI रिस्पॉन्स तुलना", "council", ""],
         [110, "AI एरर रिपोर्टर", "chat", "मेरे ऐप के संभावित एरर और उनका समाधान बताओ।"],
-        [111, "ऑटो अपडेट चेकर", "system", ""],
-        [112, "सिक्योरिटी डैशबोर्ड", "system", ""],
+        [111, "ऑटो अपडेट चेकर", "settings", ""],
+        [112, "सिक्योरिटी डैशबोर्ड", "kali", ""],
         [113, "प्राइवेसी कंट्रोल सेंटर", "expense", ""],
-        [114, "स्मार्ट डिवाइस कनेक्ट", "system", ""],
+        [114, "स्मार्ट डिवाइस कनेक्ट", "system", "sysCardHw"],
         [115, "AI वर्कस्पेस", "hub", ""],
-        [116, "ऑटो वर्कफ्लो चेकर", "system", ""],
+        [116, "ऑटो वर्कफ्लो चेकर", "chat", "मेरे प्रोजेक्ट के लिए एक स्टेप-बाय-स्टेप चेकलिस्ट HTML मिनी-ऐप बनाओ।"],
         [117, "AI वर्ल्ड मैप", "chat", "मेरे लिए एक इंटरैक्टिव वर्ल्ड मैप और टाइमज़ोन HTML मिनी-ऐप बनाओ।"],
         [118, "AI ब्रेन विजुअलाइजर", "hud", ""],
         [119, "मिशन कंट्रोल सेंटर", "council", ""],
         [120, "AI मेमोरी ग्राफ", "tools", ""],
-        [121, "AI ऑटो पायलट मोड", "system", ""],
+        [121, "AI ऑटो पायलट मोड", "council", ""],
         [122, "AI सिक्योरिटी गार्ड", "tools", ""],
         [123, "Google Lens विज़ुअल सर्च", "vision", ""],
         [124, "कस्टम वेबसाइट व ऐप डॉक", "hub", ""]
@@ -1500,8 +1612,19 @@
           btn.innerHTML = `<span class="text-xs font-semibold text-cyan-200 truncate">${f[0]}. ${f[1]}</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shrink-0 uppercase">${f[2]}</span>`;
           btn.addEventListener('click', () => {
             if (f[2] === 'settings') { openSettings(); }
+            else if (f[2] === 'system' && f[3] && f[3].startsWith('sysCard')) {
+              openView('system');
+              const card = document.getElementById(f[3]);
+              if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                card.classList.add('ring-2', 'ring-cyan-300');
+                setTimeout(() => card.classList.remove('ring-2', 'ring-cyan-300'), 2200);
+              }
+              showToast(f[1] + ' सेक्शन खुल गया', 'info');
+            }
             else if (f[3]) { sendToGemini(f[3]); }
-            else { openView(f[2]); }
+            else if (f[2] === 'chat') { sendToGemini(f[1] + ' शुरू करो और मेरी मदद करो।'); }
+            else { openView(f[2]); showToast(f[1] + ' खुल गया', 'info'); }
           });
           grid.appendChild(btn);
         });
