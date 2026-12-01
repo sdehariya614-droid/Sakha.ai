@@ -548,6 +548,30 @@
   </section>
 
   <!-- Settings Modal -->
+  <!-- Gemini-Style Go Hands-Free with 'Hey Sakha' Modal -->
+  <div id="handsFreeModal" class="hidden fixed inset-0 z-50 bg-[#070b14]/95 backdrop-blur-md flex flex-col justify-between p-5 max-w-md mx-auto">
+    <div class="space-y-4 pt-3">
+      <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-400 via-blue-500 to-indigo-500 flex items-center justify-center shadow-[0_0_20px_rgba(34,211,238,0.6)]">
+        <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>
+      </div>
+      <h2 class="text-2xl font-bold text-slate-100 leading-tight">Go hands-free with 'Hey Sakha'</h2>
+      <p class="text-sm text-slate-300 leading-relaxed">सखा से बोलकर कोई भी वेबसाइट खोलें, सर्च करें, बटन क्लिक करें, स्क्रॉल करें और मोबाइल के 50% काम बिना हाथ लगाए करवाएं।</p>
+      <div class="rounded-3xl bg-black border border-cyan-500/20 p-6 flex items-center justify-center overflow-hidden relative h-52">
+        <div class="w-40 h-44 rounded-3xl border border-cyan-300/60 bg-gradient-to-b from-cyan-400/70 via-blue-600/35 to-black shadow-[0_0_45px_rgba(56,189,248,0.45)] flex items-end justify-center pb-4">
+          <span class="text-xs font-semibold tracking-wider text-cyan-200 animate-pulse">'हे सखा' स्टैंडबाय</span>
+        </div>
+      </div>
+      <div class="flex items-start gap-3 pt-1">
+        <span class="w-5 h-5 rounded-full border border-slate-400 text-slate-300 text-[11px] flex items-center justify-center shrink-0 mt-0.5">i</span>
+        <p class="text-sm text-slate-300">Sakha हर समय बैकग्राउंड में <strong class="text-cyan-300">'Hey Sakha' / 'हे सखा'</strong> सुनने के लिए तैयार रहेगा।</p>
+      </div>
+    </div>
+    <div class="flex items-center justify-between gap-3 pb-2 pt-4">
+      <button id="handsFreeNoBtn" type="button" class="px-6 py-3 rounded-full bg-slate-800/90 text-cyan-200 text-sm font-semibold border border-slate-700">No, thanks</button>
+      <button id="handsFreeTurnOnBtn" type="button" class="px-7 py-3 rounded-full bg-gradient-to-r from-cyan-400 to-blue-400 text-slate-950 text-sm font-bold shadow-[0_0_20px_rgba(34,211,238,0.4)]">Turn on</button>
+    </div>
+  </div>
+
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="hud-panel rounded-2xl w-full max-w-md p-5 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -739,6 +763,32 @@
       function launchMiniApp(code) { miniAppFrame.srcdoc = code; safeSet(KEYS.MINI_APP, code); openView('app'); }
 
       const BUILTIN_WEB_MAP = {
+        'youtube': 'https://www.youtube.com/',
+        'youtub': 'https://www.youtube.com/',
+        'यूट्यूब': 'https://www.youtube.com/',
+        'युटुब': 'https://www.youtube.com/',
+        'यूटूब': 'https://www.youtube.com/',
+        'युट्यूब': 'https://www.youtube.com/',
+        'google': 'https://www.google.com/',
+        'गूगल': 'https://www.google.com/',
+        'गुगल': 'https://www.google.com/',
+        'amazon': 'https://www.amazon.in/',
+        'अमेज़न': 'https://www.amazon.in/',
+        'flipkart': 'https://www.flipkart.com/',
+        'फ्लिपकार्ट': 'https://www.flipkart.com/',
+        'wikipedia': 'https://www.wikipedia.org/',
+        'विकिपीडिया': 'https://www.wikipedia.org/',
+        'instagram': 'https://www.instagram.com/',
+        'इंस्टाग्राम': 'https://www.instagram.com/',
+        'facebook': 'https://www.facebook.com/',
+        'फेसबुक': 'https://www.facebook.com/',
+        'whatsapp': 'https://web.whatsapp.com/',
+        'gmail': 'https://mail.google.com/',
+        'maps': 'https://maps.google.com/',
+        'spotify': 'https://open.spotify.com/',
+        'netflix': 'https://www.netflix.com/',
+        'hotstar': 'https://www.hotstar.com/',
+        'twitter': 'https://x.com/',
         'google flow': 'https://labs.google/fx/tools/flow',
         'leonardo': 'https://app.leonardo.ai/',
         'chatgpt': 'https://chatgpt.com/',
@@ -748,9 +798,102 @@
         'github': 'https://github.com/'
       };
 
+      function resolveWebUrl(target) {
+        const clean = (target || '').toLowerCase().replace(/\b(website|site|the|वेबसाइट|साइट)\b/g, '').trim();
+        if (!clean) return null;
+        for (const [k, u] of Object.entries(BUILTIN_WEB_MAP)) {
+          if (clean === k || clean.includes(k)) return { name: k, url: u };
+        }
+        if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(clean)) {
+          return { name: clean, url: clean.startsWith('http') ? clean : 'https://' + clean };
+        }
+        return null;
+      }
+
+      function parseSingleActionStep(stepRaw) {
+        const cleanRaw = (stepRaw || '').trim().replace(/[.।!?]+$/g, '').trim();
+        const t = cleanRaw.toLowerCase();
+
+        // Site-specific search (Hindi, English & Hinglish)
+        const ytSearch = cleanRaw.match(/^(?:यूट्यूब|youtube)\s+(?:पर|में|par|pe|mein|me)\s+(.+?)\s+(?:सर्च\s*करो|चलाओ|खोजो|search\s*karo|chalao|khojo|search|play)$/i) ||
+          cleanRaw.match(/^search\s+(.+?)\s+on\s+(?:youtube|यूट्यूब)$/i);
+        if (ytSearch) {
+          const q = ytSearch[1].trim();
+          return {
+            action: { type: 'open_url', value: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) },
+            reply: 'YouTube पर "' + q + '" सर्च कर दिया!'
+          };
+        }
+        const gSearch = cleanRaw.match(/^(?:गूगल|google)\s+(?:पर|में|par|pe|mein|me)\s+(.+?)\s+(?:सर्च\s*करो|खोजो|search\s*karo|khojo|search)$/i) ||
+          cleanRaw.match(/^search\s+(.+?)\s+on\s+(?:google|गूगल)$/i);
+        if (gSearch) {
+          const q = gSearch[1].trim();
+          return {
+            action: { type: 'open_url', value: 'https://www.google.com/search?q=' + encodeURIComponent(q) },
+            reply: 'Google पर "' + q + '" सर्च कर दिया!'
+          };
+        }
+        const amzSearch = cleanRaw.match(/^(?:amazon|अमेज़न)\s+(?:पर|में|par|pe|mein|me)\s+(.+?)\s+(?:सर्च\s*करो|खोजो|search\s*karo|khojo|search)$/i);
+        if (amzSearch) {
+          const q = amzSearch[1].trim();
+          return {
+            action: { type: 'open_url', value: 'https://www.amazon.in/s?k=' + encodeURIComponent(q) },
+            reply: 'Amazon पर "' + q + '" सर्च कर दिया!'
+          };
+        }
+
+        // Open website/app (English, Hindi & Hinglish: kholo, khol do, open karo, chalao)
+        const openMatch = cleanRaw.match(/^(?:(?:open|ओपन|खोलो|खोल\s*दो|चलाओ|kholo|khol\s*do|chalao)(?:\s+(?:the|द))?\s+(.+)|(.+?)\s+(?:खोलो|खोल\s*दो|ओपन\s*करो|ओपन|चलाओ|kholo|khol\s*do|open\s*karo|chalao|open))$/i);
+        if (openMatch) {
+          let target = (openMatch[1] || openMatch[2] || '').trim().replace(/^the\s+/i, '');
+          const saved = (state.customLinks || []).find((x) => x.name.toLowerCase() === target.toLowerCase() || x.name.toLowerCase().includes(target.toLowerCase()));
+          if (saved) {
+            return {
+              action: { type: saved.type === 'app' ? 'open_app' : 'open_url', value: saved.value },
+              reply: saved.name + ' खोल दिया!'
+            };
+          }
+          const resolved = resolveWebUrl(target);
+          if (resolved) {
+            return { action: { type: 'open_url', value: resolved.url }, reply: resolved.name + ' खोल दिया!' };
+          }
+          if (hasBridge()) {
+            let app = target;
+            if (app.includes('टर्मक्स') || app.toLowerCase().includes('termux')) app = 'Termux';
+            else if (app.includes('गूगल') || app.toLowerCase().includes('google')) app = 'Google';
+            else if (app.includes('काली') || app.toLowerCase().includes('kex')) app = 'NetHunter KeX';
+            return { action: { type: 'open_app', value: app }, reply: app + ' खोल रहा हूँ!' };
+          }
+        }
+
+        // Bare site name (e.g. just "google" or "youtube.com")
+        const bareSite = resolveWebUrl(cleanRaw);
+        if (bareSite && cleanRaw.split(/\s+/).length <= 2) {
+          return { action: { type: 'open_url', value: bareSite.url }, reply: bareSite.name + ' खोल दिया!' };
+        }
+
+        const clickMatch = cleanRaw.match(/^(?:उसमें\s+|उसपर\s+|पर\s+)?(?:दबाओ|क्लिक\s*करो|टैप\s*करो|टच\s*करो|click\s*karo|tap\s*karo|dabao|click(?:\s+on)?|tap(?:\s+on)?|touch|press)\s+(.+)$/i);
+        if (clickMatch) {
+          return { action: { type: 'click', value: clickMatch[1].trim() }, reply: '"' + clickMatch[1].trim() + '" पर क्लिक कर दिया!' };
+        }
+        const typeMatch = cleanRaw.match(/^(?:उसमें\s+|यहाँ\s+)?(?:टाइप\s*करो|लिखो|सर्च\s*करो|खोजो|पेस्ट\s*करो|type\s*karo|likho|search\s*karo|khojo|type|search|enter)\s+(.+)$/i);
+        if (typeMatch) {
+          return { action: { type: 'type', value: typeMatch[1].trim(), submit: true }, reply: '"' + typeMatch[1].trim() + '" लिखकर सर्च कर दिया!' };
+        }
+        if (t.includes('नीचे स्क्रॉल') || t.includes('niche scroll') || t.includes('scroll down')) return { action: { type: 'scroll', value: 'down' }, reply: 'नीचे स्क्रॉल कर दिया।' };
+        if (t.includes('ऊपर स्क्रॉल') || t.includes('upar scroll') || t.includes('scroll up')) return { action: { type: 'scroll', value: 'up' }, reply: 'ऊपर स्क्रॉल कर दिया।' };
+        if (t.includes('बैक करो') || t.includes('वापस जाओ') || t === 'back') return { action: { type: 'nav', value: 'back' }, reply: 'बैक कर दिया।' };
+        if (t.includes('होम जाओ') || t.includes('होम स्क्रीन') || t === 'home') return { action: { type: 'nav', value: 'home' }, reply: 'होम स्क्रीन पर आ गए।' };
+        if (t.includes('बीच में टच') || t.includes('tap center')) return { action: { type: 'tap', x: 0.5, y: 0.5 }, reply: 'बीच में टच कर दिया!' };
+        if (t.includes('ऊपर टच') || t.includes('tap top')) return { action: { type: 'tap', x: 0.5, y: 0.25 }, reply: 'ऊपर टच कर दिया!' };
+        if (t.includes('नीचे टच') || t.includes('tap bottom')) return { action: { type: 'tap', x: 0.5, y: 0.8 }, reply: 'नीचे टच कर दिया!' };
+        return null;
+      }
+
       function tryNativeVoiceCommand(userText) {
-        const raw = userText.trim();
-        const cleanRaw = raw.replace(/^(हे सखा|भाई सखा|सखा|hey sakha|sakha)[,\s]*/i, '').trim();
+        const raw = userText.trim().replace(/[.।!?]+$/g, '').trim();
+        const cleanRaw = raw.replace(/^(हे\s*सखा|हे\s*सका|ओके\s*सखा|भाई\s*सखा|सखा|hey\s*sakha|ok\s*sakha|sakha)[,\s]*/i, '').trim();
+        if (!cleanRaw) return { text: 'हाँ भाई, बोलो! मैं सुन रहा हूँ।' };
         const t = cleanRaw.toLowerCase();
 
         const runMatch = t.match(/^(?:कमांड चलाओ|टर्मक्स में चलाओ|kali में चलाओ|run cmd|run)\s+(.+)$/i);
@@ -759,84 +902,66 @@
           openView('kali');
           document.getElementById('kaliCmdInput').value = cmd;
           runKaliCommand(cmd);
-          return 'कमांड चलाया जा रहा है: ' + cmd;
+          return { text: 'कमांड चलाया जा रहा है: ' + cmd };
         }
 
-        // Open any saved custom website/app or built-in site by voice (works in Chrome & APK)
-        const openMatch = t.match(/^(?:open(?:\s+the)?\s+([a-z0-9._\s-]+)|([a-z0-9._\s\u0900-\u097f-]+?)\s+(?:खोलो|ओपन|चालू करो|open))$/i);
-        if (openMatch) {
-          let target = (openMatch[1] || openMatch[2] || '').trim();
-          const saved = (state.customLinks || []).find((x) => x.name.toLowerCase() === target || x.name.toLowerCase().includes(target));
-          if (saved) {
-            openLinkOrApp(saved.type, saved.value, saved.name);
-            return saved.name + ' खोल दिया (आपका सेव किया हुआ लॉगिन सेशन सुरक्षित रहेगा)!';
-          }
-          for (const [k, u] of Object.entries(BUILTIN_WEB_MAP)) {
-            if (target === k || target.includes(k)) {
-              openLinkOrApp('web', u, k);
-              return k + ' खोल दिया!';
+        // Compound commands: "YouTube खोलो और अरिजीत सिंह सर्च करो" / "google kholo aur weather search karo"
+        const parts = cleanRaw.split(/\s+(?:और\s+फिर|और|फिर|उसके\s+बाद|aur\s+phir|aur|phir|and\s+then|and|then)\s+/i).map((x) => x.trim()).filter(Boolean);
+        if (parts.length > 1) {
+          const parsedSteps = parts.map(parseSingleActionStep).filter(Boolean);
+          if (parsedSteps.length === parts.length) {
+            if (hasBridge() && typeof window.SakhaBridge.executeActionSequence === 'function') {
+              window.SakhaBridge.executeActionSequence(JSON.stringify(parsedSteps.map((p) => p.action)));
+              return { text: 'आदेश का पालन हो रहा है: ' + parsedSteps.map((p) => p.reply).join(' → ') };
+            }
+            if (parsedSteps[0].action.type === 'open_url' && parsedSteps[1].action.type === 'type') {
+              const base = parsedSteps[0].action.value;
+              const q = encodeURIComponent(parsedSteps[1].action.value);
+              let finalUrl = base;
+              if (base.includes('youtube.com')) finalUrl = 'https://www.youtube.com/results?search_query=' + q;
+              else if (base.includes('google.com')) finalUrl = 'https://www.google.com/search?q=' + q;
+              else if (base.includes('amazon.in')) finalUrl = 'https://www.amazon.in/s?k=' + q;
+              else if (base.includes('flipkart.com')) finalUrl = 'https://www.flipkart.com/search?q=' + q;
+              openLinkOrApp('web', finalUrl, parsedSteps[1].action.value);
+              return { text: '"' + parsedSteps[1].action.value + '" सर्च कर दिया!', actionUrl: finalUrl };
             }
           }
-          if (hasBridge()) {
-            let app = target;
-            if (app.includes('टर्मक्स') || app.includes('termux')) app = 'Termux';
-            else if (app.includes('गूगल') || app.includes('google')) app = 'Google';
-            else if (app.includes('काली') || app.includes('kex')) app = 'NetHunter KeX';
-            return window.SakhaBridge.launchAppByName(app).startsWith('OPENED:') ? app + ' खोल दिया!' : (app + ' ऐप नहीं मिला।');
+        }
+
+        const single = parseSingleActionStep(cleanRaw);
+        if (single) {
+          const a = single.action;
+          if (a.type === 'open_url') {
+            if (hasBridge() && typeof window.SakhaBridge.openWebsite === 'function') window.SakhaBridge.openWebsite(a.value);
+            else openLinkOrApp('web', a.value, a.value);
+            return { text: single.reply, actionUrl: a.value };
           }
-          if (target.includes('.')) {
-            openLinkOrApp('web', target, target);
-            return target + ' खोल दिया!';
+          if (a.type === 'open_app') {
+            if (hasBridge()) {
+              const res = window.SakhaBridge.launchAppByName(a.value);
+              if (res.startsWith('OPENED:')) return { text: a.value + ' खोल दिया!' };
+              const fallbackSite = resolveWebUrl(a.value);
+              if (fallbackSite && window.SakhaBridge.openWebsite) { window.SakhaBridge.openWebsite(fallbackSite.url); return { text: fallbackSite.name + ' वेबसाइट खोल दी!', actionUrl: fallbackSite.url }; }
+              return { text: a.value + ' ऐप नहीं मिला।' };
+            }
           }
+          if (!hasBridge()) return { text: 'यह मोबाइल कंट्रोल कमांड ("' + cleanRaw + '") सखा APK ऐप में Accessibility चालू करने पर काम करेगा।' };
+          if (a.type === 'click') return { text: window.SakhaBridge.clickTextOnScreen(a.value) ? single.reply : ('"' + a.value + '" स्क्रीन पर नहीं मिला (Accessibility चालू रखें)।') };
+          if (a.type === 'type') {
+            if (window.SakhaBridge.copyToClipboard) window.SakhaBridge.copyToClipboard(a.value);
+            return { text: window.SakhaBridge.typeInActiveApp(a.value, true) ? single.reply : ('क्लिपबोर्ड पर कॉपी हो गया (' + a.value + ') — ऑटो-टाइप के लिए Accessibility चालू रखें।') };
+          }
+          if (a.type === 'scroll') return { text: window.SakhaBridge.scrollScreen(a.value) ? single.reply : 'स्क्रॉल के लिए Accessibility चालू करें।' };
+          if (a.type === 'nav') return { text: window.SakhaBridge.globalAction(a.value) ? single.reply : 'नेविगेशन के लिए Accessibility चालू करें।' };
+          if (a.type === 'tap') return { text: window.SakhaBridge.tapScreenPercent(a.x, a.y) ? single.reply : 'टच के लिए Accessibility चालू करें।' };
         }
 
         if (!hasBridge()) return null;
-        if (t.includes('टॉर्च ऑन') || t.includes('टॉर्च जला') || t.includes('torch on')) return window.SakhaBridge.setTorch(true) ? 'टॉर्च चालू कर दी है!' : 'टॉर्च ऑन नहीं हो सकी।';
-        if (t.includes('टॉर्च ऑफ') || t.includes('टॉर्च बंद') || t.includes('torch off')) return window.SakhaBridge.setTorch(false) ? 'टॉर्च बंद कर दी है!' : 'टॉर्च ऑफ नहीं हो सकी।';
-        if (t.includes('बबल चालू') || t.includes('फ्लोटिंग बबल')) return window.SakhaBridge.startFloatingBubble() === 'STARTED' ? 'फ्लोटिंग बबल चालू!' : 'Overlay परमिशन दें।';
-        if (t.includes('बबल बंद')) { window.SakhaBridge.stopFloatingBubble(); return 'बबल बंद।'; }
-        if (t.includes('नीचे स्क्रॉल') || t.includes('scroll down')) { window.SakhaBridge.scrollScreen('down'); return 'नीचे स्क्रॉल कर दिया।'; }
-        if (t.includes('ऊपर स्क्रॉल') || t.includes('scroll up')) { window.SakhaBridge.scrollScreen('up'); return 'ऊपर स्क्रॉल कर दिया।'; }
-        if (t.includes('स्क्रीन पढ़ो') || t.includes('read screen')) { return 'स्क्रीन पर लिखा है:\n' + (window.SakhaBridge.readScreenText() || 'कुछ नहीं मिला।'); }
-
-        if (t.includes('बैक करो') || t.includes('वापस जाओ') || t === 'back') {
-          const ok = window.SakhaBridge.globalAction && window.SakhaBridge.globalAction('back');
-          return ok ? 'बैक कर दिया।' : 'बैक करने के लिए Accessibility ऑन करें।';
-        }
-        if (t.includes('होम जाओ') || t.includes('होम स्क्रीन') || t === 'home') {
-          const ok = window.SakhaBridge.globalAction && window.SakhaBridge.globalAction('home');
-          return ok ? 'होम स्क्रीन पर आ गए।' : 'होम जाने के लिए Accessibility ऑन करें।';
-        }
-        if (t.includes('नोटिफिकेशन खोलो') || t.includes('notifications')) {
-          const ok = window.SakhaBridge.globalAction && window.SakhaBridge.globalAction('notifications');
-          return ok ? 'नोटिफिकेशन पैनल खोल दिया।' : 'Accessibility ऑन करें।';
-        }
-        if (t.includes('बीच में टच') || t.includes('सेंटर टच') || t.includes('tap center')) {
-          const ok = window.SakhaBridge.tapScreenPercent && window.SakhaBridge.tapScreenPercent(0.5, 0.5);
-          return ok ? 'स्क्रीन के बीच में टच कर दिया!' : 'टच के लिए Accessibility ऑन करें।';
-        }
-        if (t.includes('ऊपर टच') || t.includes('tap top')) {
-          const ok = window.SakhaBridge.tapScreenPercent && window.SakhaBridge.tapScreenPercent(0.5, 0.25);
-          return ok ? 'स्क्रीन के ऊपर टच कर दिया!' : 'टच के लिए Accessibility ऑन करें।';
-        }
-        if (t.includes('नीचे टच') || t.includes('tap bottom')) {
-          const ok = window.SakhaBridge.tapScreenPercent && window.SakhaBridge.tapScreenPercent(0.5, 0.8);
-          return ok ? 'स्क्रीन के नीचे टच कर दिया!' : 'टच के लिए Accessibility ऑन करें।';
-        }
-
-        const clickMatch = cleanRaw.match(/^(?:दबाओ|क्लिक करो|टैप करो|टच करो|click|tap|touch)\s+(.+)$/i);
-        if (clickMatch) {
-          const ok = window.SakhaBridge.clickTextOnScreen(clickMatch[1].trim());
-          return ok ? ('"' + clickMatch[1].trim() + '" पर क्लिक कर दिया!') : ('"' + clickMatch[1].trim() + '" बटन स्क्रीन पर नहीं मिला।');
-        }
-
-        const typeMatch = cleanRaw.match(/^(?:टाइप करो|लिखो|सर्च करो|पेस्ट करो|type|search|enter)\s+(.+)$/i);
-        if (typeMatch) {
-          const txt = typeMatch[1].trim();
-          if (window.SakhaBridge.copyToClipboard) window.SakhaBridge.copyToClipboard(txt);
-          const ok = window.SakhaBridge.typeInActiveApp ? window.SakhaBridge.typeInActiveApp(txt, true) : false;
-          return ok ? ('ऐप में लिखकर चला दिया: ' + txt) : ('क्लिपबोर्ड पर कॉपी हो गया (' + txt + ') — ऐप के बॉक्स में पेस्ट कर दें (ऑटो-टाइप के लिए Accessibility चालू रखें)।');
-        }
+        if (t.includes('टॉर्च ऑन') || t.includes('टॉर्च जला') || t.includes('torch on')) return { text: window.SakhaBridge.setTorch(true) ? 'टॉर्च चालू कर दी है!' : 'टॉर्च ऑन नहीं हो सकी।' };
+        if (t.includes('टॉर्च ऑफ') || t.includes('टॉर्च बंद') || t.includes('torch off')) return { text: window.SakhaBridge.setTorch(false) ? 'टॉर्च बंद कर दी है!' : 'टॉर्च ऑफ नहीं हो सकी।' };
+        if (t.includes('बबल चालू') || t.includes('फ्लोटिंग बबल')) return { text: window.SakhaBridge.startFloatingBubble() === 'STARTED' ? 'फ्लोटिंग बबल चालू!' : 'Overlay परमिशन दें।' };
+        if (t.includes('बबल बंद')) { window.SakhaBridge.stopFloatingBubble(); return { text: 'बबल बंद।' }; }
+        if (t.includes('स्क्रीन पढ़ो') || t.includes('read screen')) return { text: 'स्क्रीन पर लिखा है:\n' + (window.SakhaBridge.readScreenText() || 'कुछ नहीं मिला।') };
 
         return null;
       }
@@ -846,7 +971,7 @@
         return esc
           .replace(/```html([\s\S]*?)```/gi, '<div class="my-2 p-2 rounded-lg bg-[#010917] border border-cyan-500/40 text-[11px] text-cyan-300 font-mono">HTML मिनी-ऐप तैयार है</div>')
           .replace(/```([\s\S]*?)```/g, '<pre class="my-2 p-2 rounded-lg bg-[#010917] border border-cyan-500/30 text-xs font-mono overflow-x-auto">$1</pre>')
-          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+          .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="underline text-cyan-300 font-bold">$1 ↗</a>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
       }
 
       function renderMessages() {
@@ -865,6 +990,13 @@
             const act = document.createElement('div'); act.className = 'flex flex-wrap gap-2 pt-1';
             const sp = document.createElement('button'); sp.type = 'button'; sp.className = 'text-[11px] px-2 py-1 rounded hud-btn'; sp.textContent = 'सुनें';
             sp.addEventListener('click', () => speakText(msg.text)); act.appendChild(sp);
+            if (msg.actionUrl) {
+              const al = document.createElement('a');
+              al.href = msg.actionUrl; al.target = '_blank'; al.rel = 'noopener noreferrer';
+              al.className = 'text-[11px] px-2.5 py-1 rounded bg-cyan-400 text-slate-950 font-bold inline-block';
+              al.textContent = 'वेबसाइट खोलें ↗';
+              act.appendChild(al);
+            }
             const hc = extractHtmlCode(msg.text);
             if (hc) {
               const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'text-[11px] px-2.5 py-1 rounded bg-cyan-400 text-slate-950 font-bold'; rb.textContent = 'मिनी-ऐप चलाएं';
@@ -946,9 +1078,9 @@
         openView('chat');
         const nr = !state.pendingImage ? tryNativeVoiceCommand(userText) : null;
         if (nr) {
-          state.history.push({ role: 'user', text: userText }, { role: 'model', text: nr });
+          state.history.push({ role: 'user', text: userText }, { role: 'model', text: nr.text, actionUrl: nr.actionUrl || null });
           safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30))); renderMessages();
-          if (state.autoSpeak) speakText(nr); return;
+          if (state.autoSpeak) speakText(nr.text); return;
         }
         if (state.provider === 'gemini' && !state.apiKey.trim()) { showToast('पहले Settings में Gemini API Key डालें', 'error'); openSettings(); return; }
         if (state.isLoading) return;
@@ -962,7 +1094,10 @@
         td.innerHTML = '<div class="px-3.5 py-2 rounded-2xl hud-panel text-xs text-cyan-300">SAKHA CORE प्रोसेस कर रहा है...</div>';
         messagesContainer.appendChild(td); messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-        const sysPrompt = (PERSONAS[state.persona] || PERSONAS.friend).prompt;
+        const actionHint = hasBridge()
+          ? ' हमेशा हिंदी में जवाब दें। यदि यूज़र मोबाइल में कोई वेबसाइट खोलने, क्लिक करने, टाइप/सर्च करने, या स्क्रॉल करने का आदेश दे, तो उत्तर के अंत में इस फॉर्मेट में JSON लिखें: SAKHA_ACTIONS:[{"type":"open_url","value":"https://..."},{"type":"wait","ms":2500},{"type":"type","value":"...","submit":true},{"type":"click","value":"..."},{"type":"scroll","value":"down"}]'
+          : ' हमेशा हिंदी में जवाब दें।';
+        const sysPrompt = (PERSONAS[state.persona] || PERSONAS.friend).prompt + actionHint;
         try {
           let rt = '';
           const useLocalOnly = state.provider === 'local' || (state.provider === 'auto' && !state.apiKey.trim());
@@ -993,7 +1128,13 @@
               }
             }
           }
-          state.history.push({ role: 'model', text: rt || 'जवाब खाली आया।' }); safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30))); renderMessages();
+          let displayRt = rt || 'जवाब खाली आया।';
+          const actMatch = displayRt.match(/SAKHA_ACTIONS:\s*(\[[\s\S]*?\])/);
+          if (actMatch && hasBridge() && typeof window.SakhaBridge.executeActionSequence === 'function') {
+            window.SakhaBridge.executeActionSequence(actMatch[1]);
+            displayRt = displayRt.replace(actMatch[0], '').trim() || 'आदेश का पालन किया जा रहा है!';
+          }
+          state.history.push({ role: 'model', text: displayRt }); safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30))); renderMessages();
           if (state.autoSpeak) speakText(rt);
         } catch (err) {
           const fb = builtInOfflineAnswer(userText);
@@ -1034,7 +1175,13 @@
         if (type === 'app') {
           if (hasBridge()) showToast(window.SakhaBridge.launchAppByName(val).startsWith('OPENED:') ? name + ' खुल रहा है' : 'ऐप नहीं मिला', 'info');
           else showToast('फोन ऐप के लिए सखा APK में खोलें', 'error');
-        } else { window.open(val.startsWith('http') ? val : 'https://' + val, '_blank', 'noopener'); }
+        } else {
+          const targetUrl = val.startsWith('http') ? val : 'https://' + val;
+          const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          if (!win || win.closed) {
+            showToast('पॉपअप ब्लॉक है — चैट में "वेबसाइट खोलें ↗" बटन पर टैप करें', 'info');
+          }
+        }
       }
 
       function renderCustomLinks() {
@@ -1198,8 +1345,47 @@
       function reqB() { if (!hasBridge()) { showToast('यह फीचर सखा APK ऐप में चलेगा', 'error'); return false; } return true; }
       document.getElementById('sysStartBubbleBtn').addEventListener('click', () => { if (reqB()) window.SakhaBridge.startFloatingBubble(); });
       document.getElementById('sysStopBubbleBtn').addEventListener('click', () => { if (reqB()) window.SakhaBridge.stopFloatingBubble(); });
-      document.getElementById('sysStartWakeBtn').addEventListener('click', () => { if (reqB() && window.SakhaBridge.startWakeService) window.SakhaBridge.startWakeService(); });
-      document.getElementById('sysStopWakeBtn').addEventListener('click', () => { if (reqB() && window.SakhaBridge.stopWakeService) window.SakhaBridge.stopWakeService(); });
+      let webWakeRec = null;
+      let webWakeActive = false;
+      function startWebWakeWord() {
+        if (!SR) { showToast('इस ब्राउज़र में वॉयस वेक-वर्ड सपोर्टेड नहीं है', 'error'); return; }
+        if (webWakeActive) return;
+        webWakeActive = true;
+        webWakeRec = new SR();
+        webWakeRec.lang = 'hi-IN';
+        webWakeRec.continuous = true;
+        webWakeRec.interimResults = false;
+        webWakeRec.onresult = (e) => {
+          const last = e.results[e.results.length - 1][0].transcript.trim();
+          const low = last.toLowerCase();
+          if (low.includes('sakha') || low.includes('सखा') || low.includes('सका') || low.includes('saka')) {
+            showToast('हे सखा सक्रिय: ' + last, 'info');
+            window.onSakhaVoiceResult(last);
+          }
+        };
+        webWakeRec.onend = () => { if (webWakeActive) { try { webWakeRec.start(); } catch (err) {} } };
+        try { webWakeRec.start(); showToast('"हे सखा" वेब वेक-वर्ड चालू!', 'info'); } catch (e) {}
+      }
+      function stopWebWakeWord() {
+        webWakeActive = false;
+        try { webWakeRec && webWakeRec.stop(); } catch (e) {}
+        showToast('"हे सखा" वेक-वर्ड बंद।', 'info');
+      }
+      document.getElementById('sysStartWakeBtn').addEventListener('click', () => {
+        if (hasBridge() && window.SakhaBridge.startWakeService) {
+          if (window.SakhaBridge.startWakeService()) showToast('"हे सखा" बैकग्राउंड वेक-वर्ड चालू!', 'info');
+        } else {
+          startWebWakeWord();
+        }
+      });
+      document.getElementById('sysStopWakeBtn').addEventListener('click', () => {
+        if (hasBridge() && window.SakhaBridge.stopWakeService) {
+          window.SakhaBridge.stopWakeService();
+          showToast('"हे सखा" बैकग्राउंड वेक-वर्ड बंद।', 'info');
+        } else {
+          stopWebWakeWord();
+        }
+      });
       document.getElementById('sysFocusToggle').addEventListener('change', (e) => { if (reqB() && window.SakhaBridge.setFocusMode) window.SakhaBridge.setFocusMode(e.target.checked); });
       document.getElementById('sysOpenAccBtn').addEventListener('click', () => { if (reqB()) window.SakhaBridge.openAccessibilitySettings(); });
       document.getElementById('sysReadScreenBtn').addEventListener('click', () => { if (reqB()) { const el = document.getElementById('screenReadOutput'); el.classList.remove('hidden'); el.textContent = window.SakhaBridge.readScreenText(); } });
@@ -1336,8 +1522,8 @@
         if ('speechSynthesis' in window) {
           try {
             window.speechSynthesis.cancel();
-            const g = new SpeechSynthesisUtterance('Hello Suraj. I am your SAKHA AI. System diagnostics complete and all protocols are active. I am ready to assist you. How can I help you today?');
-            g.lang = 'en-IN'; g.rate = 1.0;
+            const g = new SpeechSynthesisUtterance('नमस्ते सूरज। मैं आपका सखा एआई हूँ। सभी सिस्टम सक्रिय हैं। बताइए, आज मैं आपकी क्या मदद कर सकता हूँ?');
+            g.lang = 'hi-IN'; g.rate = 1.0;
             const rp = document.getElementById('centerRobotPulse');
             const tr = document.getElementById('topRobotAnim');
             g.onstart = () => { if (rp) rp.classList.add('robot-talking'); if (tr) tr.classList.add('robot-talking'); };
