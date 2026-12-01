@@ -860,6 +860,12 @@
           if (hasBridge()) {
             let app = target;
             if (app.includes('टर्मक्स') || app.toLowerCase().includes('termux')) app = 'Termux';
+            else if (app.includes('क्रोम') || app.toLowerCase().includes('chrome')) app = 'Chrome';
+            else if (app.includes('व्हाट्सएप') || app.includes('वाट्सएप')) app = 'WhatsApp';
+            else if (app.includes('प्ले स्टोर')) app = 'Play Store';
+            else if (app.includes('कैमरा')) app = 'Camera';
+            else if (app.includes('गैलरी')) app = 'Gallery';
+            else if (app.includes('सेटिंग')) app = 'Settings';
             else if (app.includes('गूगल') || app.toLowerCase().includes('google')) app = 'Google';
             else if (app.includes('काली') || app.toLowerCase().includes('kex')) app = 'NetHunter KeX';
             return { action: { type: 'open_app', value: app }, reply: app + ' खोल रहा हूँ!' };
