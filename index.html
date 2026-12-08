@@ -1373,7 +1373,7 @@
           if (safeGet('sakha_incognito', 'false') !== 'true') safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30))); renderMessages();
           if (state.autoSpeak) speakText(nr); return;
         }
-        const fiveAiMatch = userText.match(/(?:पांचों\s*ai|पाँचों\s*ai|5\s*ai)(?:\s*(?:से\s*पूछो|में\s*सर्च\s*करो|राय|बताओ))?[:\s-]*(.+)/i);
+        const fiveAiMatch = userText.match(/(?:पांचों\s*ai|पाँचों\s*ai|छह\s*ai|सभी\s*ai|5\s*ai|6\s*ai)(?:\s*(?:से\s*पूछो|में\s*सर्च\s*करो|राय|बताओ))?[:\s-]*(.+)/i);
         if (fiveAiMatch && fiveAiMatch[1].trim() && state.apiKey.trim()) {
           const q = fiveAiMatch[1].trim();
           state.history.push({ role: 'user', text: userText });
@@ -1466,27 +1466,165 @@
         }
       }
 
+      async function callFreeModelOrGemini(question, modelName, rolePrompt) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 7000);
+          const url = 'https://text.pollinations.ai/' + encodeURIComponent(rolePrompt + ' Question: ' + question) + '?model=' + encodeURIComponent(modelName);
+          const r = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (r.ok) {
+            const t = (await r.text()).trim();
+            if (t && t.length > 8 && !t.includes('<!DOCTYPE')) return t;
+          }
+        } catch (_) {}
+        return await callGeminiOnce(question, rolePrompt);
+      }
+
       async function runFiveAiCouncil(question) {
         if (state.provider === 'gemini' && !state.apiKey.trim()) { openSettings(); return; }
         if (!question.trim()) { showToast('सवाल लिखें', 'error'); return; }
+        const AI_LOGOS = {
+          openai: '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white text-black shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M22.28 9.82a5.98 5.98 0 0 0-.51-4.91 6.05 6.05 0 0 0-6.51-2.9A6.07 6.07 0 0 0 4.98 4.18a5.98 5.98 0 0 0-4 2.9 6.05 6.05 0 0 0 .74 7.1 5.98 5.98 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.51 2.9 5.98 5.98 0 0 0 4.52 2.01 6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.75-7.07zM13.26 22.43a4.48 4.48 0 0 1-2.88-1.04l.14-.08 4.78-2.76a.8.8 0 0 0 .39-.68v-6.74l2.02 1.17a.07.07 0 0 1 .04.06v5.58a4.5 4.5 0 0 1-4.49 4.49zM3.6 18.3a4.47 4.47 0 0 1-.53-3.01l.14.08 4.78 2.76a.78.78 0 0 0 .78 0l5.84-3.37v2.33a.08.08 0 0 1-.03.06L9.74 19.95a4.5 4.5 0 0 1-6.14-1.65zM2.34 7.9A4.49 4.49 0 0 1 4.7 5.92v5.68a.79.79 0 0 0 .39.68l5.81 3.35-2.02 1.17a.08.08 0 0 1-.07 0L3.98 14a4.5 4.5 0 0 1-1.64-6.1zm16.6 3.86-5.83-3.37 2.02-1.16a.08.08 0 0 1 .07 0l4.83 2.79a4.49 4.49 0 0 1-.69 8.1v-5.68a.8.8 0 0 0-.4-.68zm2.01-3.02-.14-.09-4.77-2.78a.78.78 0 0 0-.79 0L9.41 9.23V6.9a.07.07 0 0 1 .03-.06l4.83-2.79a4.5 4.5 0 0 1 6.68 4.66zM8.31 12.86l-2.02-1.16a.08.08 0 0 1-.04-.06V6.07a4.5 4.5 0 0 1 7.38-3.45l-.14.08L8.7 5.46a.8.8 0 0 0-.39.68v6.72zm1.1-2.37 2.6-1.5 2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/></svg></span>',
+          claude: '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0" style="background:#D97757"><svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4M8.5 3.8l7 16.4M15.5 3.8l-7 16.4M3.8 8.5l16.4 7M20.2 8.5l-16.4 7"/></svg></span>',
+          perplexity: '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-950 border border-slate-700 text-white shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M6 4l6 6 6-6M6 4v7h12V4M6 13l6-3 6 3v7l-6-4-6 4v-7z"/></svg></span>',
+          gemini: '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24"><defs><linearGradient id="gemGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#EA4335"/><stop offset="35%" stop-color="#FBBC05"/><stop offset="65%" stop-color="#34A853"/><stop offset="100%" stop-color="#4285F4"/></linearGradient></defs><path fill="url(#gemGrad)" d="M12 2C12 7.5 16.5 12 22 12C16.5 12 12 16.5 12 22C12 16.5 7.5 12 2 12C7.5 12 12 7.5 12 2Z"/></svg></span>',
+          google: '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.74 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6a5.65 5.65 0 0 1-2.45 3.71v3.07h3.96c2.32-2.14 3.63-5.29 3.63-9.02z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.96-3.07c-1.1.74-2.5 1.18-4.15 1.18-3.19 0-5.9-2.15-6.87-5.05H1.05v3.17A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.13 14.1a7.2 7.2 0 0 1 0-4.2V6.73H1.05a12 12 0 0 0 0 10.54l4.08-3.17z"/><path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0A12 12 0 0 0 1.05 6.73l4.08 3.17c.97-2.9 3.68-5.15 6.87-5.15z"/></svg></span>',
+          sakha: '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-950 border border-cyan-400 text-cyan-300 text-xs font-bold shrink-0">स</span>'
+        };
         const specs = [
-          { name: 'AI-1: रणनीतिकार', role: 'रणनीतिकार बनो, 2-3 लाइन में बेस्ट प्लान दो।' },
-          { name: 'AI-2: टेक एक्सपर्ट', role: 'टेक व लॉजिक एक्सपर्ट बनो, 2-3 लाइन में राय दो।' },
-          { name: 'AI-3: क्रिएटिव जीनियस', role: 'हटके क्रिएटिव आइडिया 2-3 लाइन में दो।' },
-          { name: 'AI-4: रिस्क चेकर', role: 'क्रिटिक बनो, रिस्क या गलती 2-3 लाइन में बताओ।' },
-          { name: 'AI-5: सखा (दोस्त)', role: 'सच्चे दोस्त की तरह प्रैक्टिकल सलाह 2-3 लाइन में दो।' }
+            { name: 'AI-1: रणनीतिकार', role: 'रणनीतिकार बनो, 2 लाइन में बेस्ट प्लान दो।' },
+            { name: 'AI-2: टेक एक्सपर्ट', role: 'टेक व लॉजिक एक्सपर्ट बनो, 2 लाइन में राय दो।' },
+            { name: 'AI-3: क्रिएटिव जीनियस', role: 'हटके क्रिएटिव आइडिया 2 लाइन में दो।' },
+            { name: 'AI-4: रिस्क चेकर', role: 'क्रिटिक बनो, रिस्क या सावधानी 2 लाइन में बताओ।' },
+            { name: 'AI-5: सखा (निचोड़)', role: 'सच्चे दोस्त की तरह सभी पहलुओं का प्रैक्टिकल निचोड़ 2-3 लाइन में दो।' }
+          ];
+          const replies = await Promise.all(specs.map(async (s) => {
+            try { return '**' + s.name + '**: ' + await callGeminiOnce(q, s.role); }
+            catch (e) { return '**' + s.name + '**: ' + (e.message || 'एरर'); }
+          }));
+          state.isLoading = false; sendBtn.disabled = false;
+          const combined = replies.join('\n\n');
+          state.history.push({ role: 'model', text: combined });
+          if (safeGet('sakha_incognito', 'false') !== 'true') safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30)));
+          renderMessages();
+          if (hasBridge() && window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(replies[4].replace(/\*\*/g, '').slice(0, 260));
+          return;
+        }
+        if (!state.pendingImage && isPhoneAutomationRequest(userText) && state.apiKey.trim()) {
+          state.history.push({ role: 'user', text: userText });
+          renderMessages();
+          state.isLoading = true; sendBtn.disabled = true;
+          const agentReply = await runUniversalPhoneAgent(userText);
+          state.isLoading = false; sendBtn.disabled = false;
+          state.history.push({ role: 'model', text: agentReply });
+          if (safeGet('sakha_incognito', 'false') !== 'true') safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30)));
+          renderMessages();
+          return;
+        }
+        if (state.provider === 'gemini' && !state.apiKey.trim()) { showToast('पहले Settings में Gemini API Key डालें', 'error'); openSettings(); return; }
+        if (state.isLoading) return;
+
+        const m = state.model === 'custom' ? (state.customModel.trim() || 'gemini-3.5-flash-lite') : state.model;
+        const um = { role: 'user', text: userText, imagePreview: state.pendingImage ? state.pendingImage.dataUrl : null, imageBase64: state.pendingImage ? state.pendingImage.base64 : null, imageMime: state.pendingImage ? state.pendingImage.mime : null };
+        state.history.push(um); state.pendingImage = null; imagePreviewBar.classList.add('hidden'); imageInput.value = ''; renderMessages();
+
+        state.isLoading = true; sendBtn.disabled = true; document.getElementById('centerRobotPulse')?.classList.add('robot-talking');
+        const td = document.createElement('div'); td.id = 'typingIndicator'; td.className = 'flex justify-start';
+        td.innerHTML = '<div class="px-3.5 py-2 rounded-2xl hud-panel text-xs text-cyan-300">SAKHA CORE प्रोसेस कर रहा है...</div>';
+        messagesContainer.appendChild(td); messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        const longMem = safeParse(safeGet('sakha_long_memory', '[]'), []);
+        const sysPrompt = (PERSONAS[state.persona] || PERSONAS.friend).prompt + (longMem.length ? ('\nUser Long-Term Memory: ' + longMem.slice(0, 10).join('; ')) : '');
+        try {
+          let rt = '';
+          const useLocalOnly = state.provider === 'local' || (state.provider === 'auto' && !state.apiKey.trim());
+          if (state.provider === 'builtin') {
+            rt = builtInOfflineAnswer(userText);
+          } else if (useLocalOnly) {
+            rt = await callLocalTermux(state.history.slice(-8), sysPrompt);
+          } else {
+            try {
+              const contents = state.history.slice(-12).map((item) => {
+                const parts = [{ text: item.text }];
+                if (item.imageBase64 && item.imageMime) parts.push({ inlineData: { mimeType: item.imageMime, data: item.imageBase64 } });
+                return { role: item.role, parts };
+              });
+              const payload = { systemInstruction: { parts: [{ text: sysPrompt }] }, contents };
+              if (state.webSearch && !um.imageBase64) payload.tools = [{ google_search: {} }];
+              const ep = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent';
+              const res = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey.trim() }, body: JSON.stringify(payload) });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data?.error?.message || 'API एरर');
+              rt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'जवाब खाली आया।';
+            } catch (gemErr) {
+              if (state.provider === 'auto' && !um.imageBase64) {
+                showToast('Gemini कोटा पूरा—Termux लोकल AI से जवाब आ रहा है', 'info');
+                rt = await callLocalTermux(state.history.slice(-8), sysPrompt);
+              } else {
+                throw gemErr;
+              }
+            }
+          }
+          state.history.push({ role: 'model', text: rt || 'जवाब खाली आया।' }); if (safeGet('sakha_incognito', 'false') !== 'true') safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30))); renderMessages();
+          if (state.autoSpeak) speakText(rt);
+        } catch (err) {
+          const fb = builtInOfflineAnswer(userText);
+          state.history.push({ role: 'model', text: fb }); renderMessages();
+          if (state.autoSpeak) speakText(fb);
+          const hc2 = extractHtmlCode(fb); if (hc2) launchMiniApp(hc2);
+        } finally {
+          state.isLoading = false; sendBtn.disabled = false; document.getElementById('centerRobotPulse')?.classList.remove('robot-talking');
+          const ind = document.getElementById('typingIndicator'); if (ind) ind.remove();
+        }
+      }
+
+      async function callFreeModelOrGemini(question, modelName, rolePrompt) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 7000);
+          const url = 'https://text.pollinations.ai/' + encodeURIComponent(rolePrompt + ' Question: ' + question) + '?model=' + encodeURIComponent(modelName);
+          const r = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (r.ok) {
+            const t = (await r.text()).trim();
+            if (t && t.length > 8 && !t.includes('<!DOCTYPE')) return t;
+          }
+        } catch (_) {}
+        return await callGeminiOnce(question, rolePrompt);
+      }
+
+      async function runFiveAiCouncil(question) {
+        if (state.provider === 'gemini' && !state.apiKey.trim()) { openSettings(); return; }
+        if (!question.trim()) { showToast('सवाल लिखें', 'error'); return; }
+        const AI_LOGOS = {
+          openai: '<svg class="w-5 h-5 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="currentColor"><path d="M22.28 9.82a5.98 5.98 0 0 0-.51-4.91 6.05 6.05 0 0 0-6.51-2.9A6.07 6.07 0 0 0 4.98 4.18a5.98 5.98 0 0 0-4 2.9 6.05 6.05 0 0 0 .74 7.1 5.98 5.98 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.51 2.9 5.98 5.98 0 0 0 4.52 2.01 6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.75-7.07zM13.26 22.43a4.48 4.48 0 0 1-2.88-1.04l.14-.08 4.78-2.76a.8.8 0 0 0 .39-.68v-6.74l2.02 1.17a.07.07 0 0 1 .04.06v5.58a4.5 4.5 0 0 1-4.49 4.49zM3.6 18.3a4.47 4.47 0 0 1-.53-3.01l.14.08 4.78 2.76a.78.78 0 0 0 .78 0l5.84-3.37v2.33a.08.08 0 0 1-.03.06L9.74 19.95a4.5 4.5 0 0 1-6.14-1.65zM2.34 7.9A4.49 4.49 0 0 1 4.7 5.92v5.68a.79.79 0 0 0 .39.68l5.81 3.35-2.02 1.17a.08.08 0 0 1-.07 0L3.98 14a4.5 4.5 0 0 1-1.64-6.1zm16.6 3.86-5.83-3.37 2.02-1.16a.08.08 0 0 1 .07 0l4.83 2.79a4.49 4.49 0 0 1-.69 8.1v-5.68a.8.8 0 0 0-.4-.68zm2.01-3.02-.14-.09-4.77-2.78a.78.78 0 0 0-.79 0L9.41 9.23V6.9a.07.07 0 0 1 .03-.06l4.83-2.79a4.5 4.5 0 0 1 6.68 4.66zM8.31 12.86l-2.02-1.16a.08.08 0 0 1-.04-.06V6.07a4.5 4.5 0 0 1 7.38-3.45l-.14.08L8.7 5.46a.8.8 0 0 0-.39.68v6.72zm1.1-2.37 2.6-1.5 2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/></svg>',
+          claude: '<svg class="w-5 h-5 shrink-0 text-amber-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 7l-4.5 5.2L22 16l-6.8 1.2L17 22l-5-4.2L7 22l1.8-4.8L2 16l5.5-3.8L3 7l6.8 1.8z"/></svg>',
+          perplexity: '<svg class="w-5 h-5 shrink-0 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11M5 12h14"/></svg>',
+          gemini: '<svg class="w-5 h-5 shrink-0 text-cyan-300" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C12 7.5 16.5 12 22 12C16.5 12 12 16.5 12 22C12 16.5 7.5 12 2 12C7.5 12 12 7.5 12 2Z"/></svg>',
+          google: '<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.74 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6a5.65 5.65 0 0 1-2.45 3.71v3.07h3.96c2.32-2.14 3.63-5.29 3.63-9.02z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.96-3.07c-1.1.74-2.5 1.18-4.15 1.18-3.19 0-5.9-2.15-6.87-5.05H1.05v3.17A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.13 14.1a7.2 7.2 0 0 1 0-4.2V6.73H1.05a12 12 0 0 0 0 10.54l4.08-3.17z"/><path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0A12 12 0 0 0 1.05 6.73l4.08 3.17c.97-2.9 3.68-5.15 6.87-5.15z"/></svg>'
+        };
+        const specs = [
+          { name: 'ChatGPT (OpenAI)', logo: AI_LOGOS.openai, color: 'text-emerald-300', model: 'openai', role: 'Answer clearly in 2-3 Hindi lines.' },
+          { name: 'Claude (Anthropic)', logo: AI_LOGOS.claude, color: 'text-amber-300', model: 'claude', role: 'Give thoughtful, structured 2-3 line Hindi answer.' },
+          { name: 'Perplexity (Research)', logo: AI_LOGOS.perplexity, color: 'text-sky-300', model: 'searchgpt', role: 'Give factual, concise 2-3 line Hindi answer.' },
+          { name: 'Gemini (Google)', logo: AI_LOGOS.gemini, color: 'text-cyan-300', model: 'gemini', role: 'Give fast, accurate 2-3 line Hindi answer.' },
+          { name: 'Google (सर्च व सारांश)', logo: AI_LOGOS.google, color: 'text-blue-300', model: 'google', role: 'Google Search के हिसाब से 2-3 हिंदी लाइनों में सटीक जानकारी व निचोड़ दो।' },
+          { name: 'सखा AI (निचोड़)', logo: AI_LOGOS.sakha, color: 'text-cyan-300', model: 'sakha', role: 'सच्चे दोस्त की तरह सभी पहलुओं का प्रैक्टिकल निचोड़ 2-3 हिंदी लाइनों में दो।' }
         ];
-        councilResults.innerHTML = '<div class="hud-panel rounded-xl p-4 text-center text-xs text-cyan-300">5 AI राय आ रही हैं...</div>';
+        councilResults.innerHTML = '<div class="hud-panel rounded-xl p-4 text-center text-xs text-cyan-300">सभी 6 AI राय आ रही हैं...</div>';
         const cards = await Promise.all(specs.map(async (s) => {
           try {
-            const txt = await callGeminiOnce(question, s.role);
+            const txt = (s.model === 'gemini' || s.model === 'google' || s.model === 'sakha')
+              ? await callGeminiOnce(question, s.role)
+              : await callFreeModelOrGemini(question, s.model, s.role);
             return { s, txt };
           } catch (e) { return { s, txt: e.message }; }
         }));
         councilResults.innerHTML = '';
         cards.forEach(({ s, txt }) => {
-          const c = document.createElement('div'); c.className = 'hud-panel rounded-xl p-3 space-y-1';
-          c.innerHTML = `<h3 class="text-xs font-bold text-cyan-300">${s.name}</h3><p class="text-xs text-cyan-200/90 whitespace-pre-wrap">${txt}</p>`;
+          const c = document.createElement('div'); c.className = 'hud-panel rounded-xl p-3 space-y-1.5';
+          c.innerHTML = `<div class="flex items-center gap-2">${s.logo}<h3 class="text-xs font-bold ${s.color}">${s.name}</h3></div><p class="text-xs text-cyan-200/90 whitespace-pre-wrap">${txt}</p>`;
           councilResults.appendChild(c);
         });
       }
