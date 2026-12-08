@@ -915,13 +915,18 @@
         }
 
         // Open any saved custom website/app or built-in site by voice (works in Chrome & APK)
-        const openMatch = t.match(/^(?:(?:open|ओपन)(?:\s+(?:the|द))?\s+([a-z0-9._\s\u0900-\u097f-]+)|([a-z0-9._\s\u0900-\u097f-]+?)\s+(?:खोलो|ओपन|चालू करो|open))$/i);
+        const isMultiStep = t.includes(' और ') || t.includes(' एंड ') || t.includes(' and ') || t.includes(' सर्च') || t.includes(' search') || t.includes(' में ');
+        const openMatch = !isMultiStep ? t.match(/^(?:(?:open|ओपन)(?:\s+(?:the|द))?\s+([a-z0-9._\s\u0900-\u097f-]+)|([a-z0-9._\s\u0900-\u097f-]+?)\s+(?:खोलो|ओपन|चालू करो|open))$/i) : null;
         if (openMatch) {
           let target = (openMatch[1] || openMatch[2] || '').trim();
           const saved = (state.customLinks || []).find((x) => x.name.toLowerCase() === target || x.name.toLowerCase().includes(target));
           if (saved) {
             openLinkOrApp(saved.type, saved.value, saved.name);
             return saved.name + ' खोल दिया (आपका सेव किया हुआ लॉगिन सेशन सुरक्षित रहेगा)!';
+          }
+          if (target.includes('.') && !target.includes(' ')) {
+            openLinkOrApp('web', target, target);
+            return target + ' वेबसाइट खोल दी!';
           }
           for (const [k, u] of Object.entries(BUILTIN_WEB_MAP)) {
             if (target === k || target.includes(k)) {
@@ -938,10 +943,6 @@
             else if (app.includes('काली') || app.includes('kex')) app = 'NetHunter KeX';
             return window.SakhaBridge.launchAppByName(app).startsWith('OPENED:') ? app + ' खोल दिया!' : (app + ' ऐप नहीं मिला।');
           }
-          if (target.includes('.')) {
-            openLinkOrApp('web', target, target);
-            return target + ' खोल दिया!';
-          }
         }
 
         const vPhrase = safeGet('sakha_vault_voice_phrase', '');
@@ -951,13 +952,123 @@
           return 'वॉयस पासफ़्रेज़ मैच हो गया—सीक्रेट वॉल्ट खुल गया!';
         }
         if (!hasBridge()) return null;
+        if (t.includes('कॉल उठाओ') || t.includes('फोन उठाओ') || t.includes('answer call') || t.includes('pick up')) {
+          const ok = window.SakhaBridge.answerIncomingCall ? window.SakhaBridge.answerIncomingCall() : false;
+          const msg = ok ? 'कॉल उठा लिया है!' : 'कॉल उठाने के लिए Phone/Answer परमिशन दें।';
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
+          return msg;
+        }
+        if (t.includes('कॉल काटो') || t.includes('फोन काटो') || t.includes('end call') || t.includes('cut call')) {
+          const ok = window.SakhaBridge.endCurrentCall ? window.SakhaBridge.endCurrentCall() : false;
+          const msg = ok ? 'कॉल काट दिया है!' : 'कोई सक्रिय कॉल नहीं मिला।';
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
+          return msg;
+        }
+        if (t.includes('नोटिफिकेशन पढ़ो') || t.includes('मेसेज पढ़ो') || t.includes('मैसेज पढ़ो') || t.includes('read notifications')) {
+          const notes = window.SakhaBridge.getRecentNotifications ? window.SakhaBridge.getRecentNotifications() : 'Accessibility ऑन करें।';
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(notes.slice(0, 260));
+          return 'हाल के नोटिफिकेशन:\n' + notes;
+        }
+        if (t.includes('बैटरी चेक') || t.includes('बैटरी बताओ') || t.includes('battery status')) {
+          let bMsg = 'बैटरी जानकारी नहीं मिली।';
+          try {
+            const tel = JSON.parse(window.SakhaBridge.getDeviceTelemetry());
+            bMsg = 'अभी बैटरी ' + tel.batteryPct + '% है' + (tel.charging ? ' (चार्जिंग चालू है)' : '') + (tel.batteryPct < 20 ? ' — बैटरी कम है, चार्जर लगा लें!' : '।');
+          } catch (e) {}
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(bMsg);
+          return bMsg;
+        }
+        if (t.startsWith('नोट सेव करो') || t.startsWith('save note')) {
+          const noteText = cleanRaw.replace(/^(?:नोट सेव करो|save note)\s*/i, '').trim();
+          if (noteText) {
+            const prev = safeGet('sakha_voice_notes', '[]');
+            const arr = safeParse(prev, []);
+            arr.unshift({ text: noteText, at: new Date().toLocaleString('hi-IN') });
+            safeSet('sakha_voice_notes', JSON.stringify(arr.slice(0, 50)));
+            const msg = 'नोट सेव कर दिया: ' + noteText;
+            if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
+            return msg;
+          }
+        }
         if (t.includes('टॉर्च ऑन') || t.includes('टॉर्च जला') || t.includes('torch on')) return window.SakhaBridge.setTorch(true) ? 'टॉर्च चालू कर दी है!' : 'टॉर्च ऑन नहीं हो सकी।';
         if (t.includes('टॉर्च ऑफ') || t.includes('टॉर्च बंद') || t.includes('torch off')) return window.SakhaBridge.setTorch(false) ? 'टॉर्च बंद कर दी है!' : 'टॉर्च ऑफ नहीं हो सकी।';
         if (t.includes('बबल चालू') || t.includes('फ्लोटिंग बबल')) return window.SakhaBridge.startFloatingBubble() === 'STARTED' ? 'फ्लोटिंग बबल चालू!' : 'Overlay परमिशन दें।';
         if (t.includes('बबल बंद')) { window.SakhaBridge.stopFloatingBubble(); return 'बबल बंद।'; }
         if (t.includes('नीचे स्क्रॉल') || t.includes('scroll down')) { window.SakhaBridge.scrollScreen('down'); return 'नीचे स्क्रॉल कर दिया।'; }
         if (t.includes('ऊपर स्क्रॉल') || t.includes('scroll up')) { window.SakhaBridge.scrollScreen('up'); return 'ऊपर स्क्रॉल कर दिया।'; }
-        if (t.includes('स्क्रीन पढ़ो') || t.includes('read screen')) { return 'स्क्रीन पर लिखा है:\n' + (window.SakhaBridge.readScreenText() || 'कुछ नहीं मिला।'); }
+        if (window._sakhaConfirmDeleteAll && (t === 'हाँ' || t === 'हा' || t === 'yes' || t.includes('हाँ डिलीट') || t.includes('पक्का'))) {
+          window._sakhaConfirmDeleteAll = false;
+          const res = window.SakhaBridge.deleteSessionDownloads ? window.SakhaBridge.deleteSessionDownloads() : 'ERR';
+          const msg = res.startsWith('DELETED:') ? ('सभी ' + res.split(':')[1] + ' डाउनलोड फ़ाइलें डिलीट कर दी हैं!') : 'कोई फ़ाइल नहीं मिली।';
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
+          return msg;
+        }
+        if (t.includes('सिस्टम चेक') || t.includes('स्टेटस चेक') || t.includes('self check')) {
+          const acc = window.SakhaBridge.isAccessibilityEnabled ? window.SakhaBridge.isAccessibilityEnabled() : false;
+          const wake = window.SakhaBridge.isWakeServiceRunning ? window.SakhaBridge.isWakeServiceRunning() : false;
+          const adSkip = window.SakhaBridge.isAutoAdSkipEnabled ? window.SakhaBridge.isAutoAdSkipEnabled() : false;
+          const msg = 'सिस्टम स्टेटस: Accessibility ' + (acc ? 'चालू है' : 'बंद है—कृपया ऑन करें') + ', बैकग्राउंड वॉइस ' + (wake ? 'चालू है' : 'बंद है') + ', ऑटो Ad-Skip ' + (adSkip ? 'चालू है' : 'बंद है') + '।';
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
+          return msg;
+        }
+        if (t === 'चुप' || t.includes('चुप हो जा') || t.includes('बोलना बंद')) {
+          if (window.SakhaBridge.stopSpeakNative) window.SakhaBridge.stopSpeakNative();
+          return 'ठीक है, शांत हो गया।';
+        }
+        if (t.includes('याद रखो') || t.startsWith('remember ')) {
+          const fact = cleanRaw.replace(/^(?:याद रखो|remember)\s*/i, '').trim();
+          if (fact) {
+            const mem = safeParse(safeGet('sakha_long_memory', '[]'), []);
+            mem.unshift(fact);
+            safeSet('sakha_long_memory', JSON.stringify(mem.slice(0, 30)));
+            const msg = 'मैंने यह बात हमेशा के लिए याद रख ली है: ' + fact;
+            if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
+            return msg;
+          }
+        }
+        if (t.includes('मेरी यादें') || t.includes('क्या याद है') || t.includes('my memory')) {
+          const mem = safeParse(safeGet('sakha_long_memory', '[]'), []);
+          const msg = mem.length ? ('मुझे आपकी ये बातें याद हैं:\n• ' + mem.slice(0, 8).join('\n• ')) : 'अभी आपकी कोई पर्सनल मेमोरी सेव नहीं है।';
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg.slice(0, 260));
+          return msg;
+        }
+        const volNumM = t.match(/(?:वॉल्यूम|volume|आवाज|आवाज़)\s*(\d{1,3})/);
+        if (volNumM && window.SakhaBridge.setVolumePercent) {
+          const v = Math.min(100, Math.max(0, Number(volNumM[1])));
+          window.SakhaBridge.setVolumePercent(v);
+          return 'वॉल्यूम ' + v + '% कर दिया!';
+        }
+        if (t.includes('आवाज़ बढ़ाओ') || t.includes('वॉल्यूम बढ़ाओ') || t.includes('volume up')) {
+          if (window.SakhaBridge.setVolumePercent) window.SakhaBridge.setVolumePercent(85);
+          return 'वॉल्यूम 85% कर दिया!';
+        }
+        if (t.includes('आवाज़ कम') || t.includes('वॉल्यूम कम') || t.includes('volume down')) {
+          if (window.SakhaBridge.setVolumePercent) window.SakhaBridge.setVolumePercent(30);
+          return 'वॉल्यूम 30% कर दिया!';
+        }
+        const ytM = cleanRaw.match(/(?:यूट्यूब|युटुब|youtube).*?(?:सर्च|चलाओ|search|play)\s+(.+)/i);
+        if (ytM) {
+          const q = ytM[1].trim();
+          const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+          openLinkOrApp('web', url, 'YouTube Search');
+          const msg = 'YouTube में "' + q + '" सर्च कर दिया!';
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
+          return msg;
+        }
+        const mapM = cleanRaw.match(/(?:मैप्स|मैप|maps|रास्ता).*?(?:दिखाओ|खोजो|सर्च|show|search)\s+(.+)/i);
+        if (mapM) {
+          const place = mapM[1].trim();
+          const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place);
+          openLinkOrApp('web', url, 'Google Maps');
+          const msg = 'Google Maps में "' + place + '" दिखा रहा हूँ!';
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
+          return msg;
+        }
+        if (t.includes('स्क्रीन पढ़') || t.includes('read screen')) {
+          const st = window.SakhaBridge.readScreenText() || 'कुछ नहीं मिला।';
+          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(st.slice(0, 280));
+          return 'स्क्रीन पर लिखा है:\n' + st;
+        }
 
         if (t.includes('डाउनलोड रोको') || t.includes('डाउनलोड बंद') || t.includes('stop download') || t.includes('रोक दो') || t.includes('रुक जाओ') || t.includes('रुक जा') || t.includes('बाद में करना')) {
           const stopped = window.SakhaBridge.stopFileDownload ? window.SakhaBridge.stopFileDownload() : false;
@@ -973,6 +1084,14 @@
         }
         if (t.includes('डिलीट') || t.includes('delete') || t.includes('हटा दो') || t.includes('मिटा दो')) {
           if (t.includes('जितने भी') || t.includes('सभी') || t.includes('सारे') || t.includes('all')) {
+            if (!window._sakhaConfirmDeleteAll) {
+              window._sakhaConfirmDeleteAll = true;
+              setTimeout(() => { window._sakhaConfirmDeleteAll = false; }, 15000);
+              const askMsg = 'क्या इस सेशन की सभी डाउनलोड फ़ाइलें पक्का डिलीट कर दूँ? हाँ डिलीट कर दो बोलें।';
+              if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(askMsg);
+              return askMsg;
+            }
+            window._sakhaConfirmDeleteAll = false;
             const res = window.SakhaBridge.deleteSessionDownloads ? window.SakhaBridge.deleteSessionDownloads() : 'ERR';
             const msg = res.startsWith('DELETED:') ? ('इस सेशन की सभी ' + res.split(':')[1] + ' डाउनलोड फ़ाइलें डिलीट कर दी हैं!') : 'डिलीट करने के लिए कोई फ़ाइल नहीं मिली।';
             if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
@@ -1194,7 +1313,29 @@
           const prompt = 'Goal: ' + goal + '\nStep: ' + step + '/8\nPrevious steps: ' + (logs.slice(-3).join(' | ') || 'none') + '\nCurrent Screen JSON: ' + screenJson.slice(0, 3200);
           let raw = '';
           try {
-            raw = await callGeminiOnce(prompt, sys);
+            let b64 = '';
+            try {
+              const parsed = JSON.parse(screenJson);
+              if ((!parsed.elements || parsed.elements.length < 2) && window.SakhaBridge.captureScreenBase64) {
+                b64 = window.SakhaBridge.captureScreenBase64() || '';
+              }
+            } catch (_) {}
+            if (b64) {
+              const m = state.model === 'custom' ? (state.customModel.trim() || 'gemini-3.5-flash-lite') : state.model;
+              const ep = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent';
+              const res = await fetch(ep, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey.trim() },
+                body: JSON.stringify({
+                  systemInstruction: { parts: [{ text: sys }] },
+                  contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: b64 } }] }]
+                })
+              });
+              const data = await res.json();
+              raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+            } else {
+              raw = await callGeminiOnce(prompt, sys);
+            }
           } catch (e) {
             return 'AI एजेंट एरर: ' + (e.message || 'कनेक्शन जांचें');
           }
@@ -1232,6 +1373,31 @@
           if (safeGet('sakha_incognito', 'false') !== 'true') safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30))); renderMessages();
           if (state.autoSpeak) speakText(nr); return;
         }
+        const fiveAiMatch = userText.match(/(?:पांचों\s*ai|पाँचों\s*ai|5\s*ai)(?:\s*(?:से\s*पूछो|में\s*सर्च\s*करो|राय|बताओ))?[:\s-]*(.+)/i);
+        if (fiveAiMatch && fiveAiMatch[1].trim() && state.apiKey.trim()) {
+          const q = fiveAiMatch[1].trim();
+          state.history.push({ role: 'user', text: userText });
+          renderMessages();
+          state.isLoading = true; sendBtn.disabled = true;
+          const specs = [
+            { name: 'AI-1: रणनीतिकार', role: 'रणनीतिकार बनो, 2 लाइन में बेस्ट प्लान दो।' },
+            { name: 'AI-2: टेक एक्सपर्ट', role: 'टेक व लॉजिक एक्सपर्ट बनो, 2 लाइन में राय दो।' },
+            { name: 'AI-3: क्रिएटिव जीनियस', role: 'हटके क्रिएटिव आइडिया 2 लाइन में दो।' },
+            { name: 'AI-4: रिस्क चेकर', role: 'क्रिटिक बनो, रिस्क या सावधानी 2 लाइन में बताओ।' },
+            { name: 'AI-5: सखा (निचोड़)', role: 'सच्चे दोस्त की तरह सभी पहलुओं का प्रैक्टिकल निचोड़ 2-3 लाइन में दो।' }
+          ];
+          const replies = await Promise.all(specs.map(async (s) => {
+            try { return '**' + s.name + '**: ' + await callGeminiOnce(q, s.role); }
+            catch (e) { return '**' + s.name + '**: ' + (e.message || 'एरर'); }
+          }));
+          state.isLoading = false; sendBtn.disabled = false;
+          const combined = replies.join('\n\n');
+          state.history.push({ role: 'model', text: combined });
+          if (safeGet('sakha_incognito', 'false') !== 'true') safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30)));
+          renderMessages();
+          if (hasBridge() && window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(replies[4].replace(/\*\*/g, '').slice(0, 260));
+          return;
+        }
         if (!state.pendingImage && isPhoneAutomationRequest(userText) && state.apiKey.trim()) {
           state.history.push({ role: 'user', text: userText });
           renderMessages();
@@ -1255,7 +1421,8 @@
         td.innerHTML = '<div class="px-3.5 py-2 rounded-2xl hud-panel text-xs text-cyan-300">SAKHA CORE प्रोसेस कर रहा है...</div>';
         messagesContainer.appendChild(td); messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-        const sysPrompt = (PERSONAS[state.persona] || PERSONAS.friend).prompt;
+        const longMem = safeParse(safeGet('sakha_long_memory', '[]'), []);
+        const sysPrompt = (PERSONAS[state.persona] || PERSONAS.friend).prompt + (longMem.length ? ('\nUser Long-Term Memory: ' + longMem.slice(0, 10).join('; ')) : '');
         try {
           let rt = '';
           const useLocalOnly = state.provider === 'local' || (state.provider === 'auto' && !state.apiKey.trim());
