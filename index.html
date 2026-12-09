@@ -351,15 +351,15 @@
   <!-- ================= 3. 5-AI COUNCIL VIEW ================= -->
   <section id="councilView" class="hidden flex-1 flex-col max-w-3xl w-full mx-auto p-3 gap-3 overflow-y-auto scrollbar-thin">
     <div class="hud-panel rounded-xl p-3 space-y-2.5">
-      <h2 class="font-hud text-xs font-bold text-cyan-300">5-AI COUNCIL (एक सवाल - 5 विशेषज्ञ राय)</h2>
-      <textarea id="councilInput" rows="2" placeholder="सवाल लिखें जिस पर 5 अलग AI राय चाहिए..." class="w-full bg-[#010917] border border-cyan-500/40 rounded-xl px-3 py-2 text-xs text-cyan-200 resize-none"></textarea>
-      <button id="runCouncilBtn" type="button" class="w-full py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">सभी 5 AI की राय लाएं</button>
+      <h2 class="font-hud text-xs font-bold text-cyan-300">6-AI COUNCIL (एक सवाल - 6 विशेषज्ञ राय)</h2>
+      <textarea id="councilInput" rows="2" placeholder="सवाल लिखें जिस पर सभी AI की राय चाहिए..." class="w-full bg-[#010917] border border-cyan-500/40 rounded-xl px-3 py-2 text-xs text-cyan-200 resize-none"></textarea>
+      <button id="runCouncilBtn" type="button" class="w-full py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">सभी 6 AI की राय एक साथ लाएं</button>
       <div class="grid grid-cols-5 gap-1.5 pt-1">
-        <button type="button" data-ai-url="https://chatgpt.com/?q=" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">ChatGPT</button>
-        <button type="button" data-ai-url="https://claude.ai/new?q=" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">Claude</button>
-        <button type="button" data-ai-url="https://www.perplexity.ai/search?q=" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">Perplexity</button>
-        <button type="button" data-ai-url="https://gemini.google.com/app" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">Gemini</button>
-        <button type="button" data-ai-url="https://www.google.com/search?q=" class="council-ext-btn py-1.5 rounded-lg hud-btn text-[10px] font-bold">Google</button>
+        <button type="button" data-ai-url="https://chatgpt.com/?q=" class="council-ext-btn py-1.5 px-1 rounded-lg hud-btn text-[10px] font-bold flex flex-col items-center gap-1"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white text-black shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M22.28 9.82a5.98 5.98 0 0 0-.51-4.91 6.05 6.05 0 0 0-6.51-2.9A6.07 6.07 0 0 0 4.98 4.18a5.98 5.98 0 0 0-4 2.9 6.05 6.05 0 0 0 .74 7.1 5.98 5.98 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.51 2.9 5.98 5.98 0 0 0 4.52 2.01 6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.75-7.07zM13.26 22.43a4.48 4.48 0 0 1-2.88-1.04l.14-.08 4.78-2.76a.8.8 0 0 0 .39-.68v-6.74l2.02 1.17a.07.07 0 0 1 .04.06v5.58a4.5 4.5 0 0 1-4.49 4.49zM3.6 18.3a4.47 4.47 0 0 1-.53-3.01l.14.08 4.78 2.76a.78.78 0 0 0 .78 0l5.84-3.37v2.33a.08.08 0 0 1-.03.06L9.74 19.95a4.5 4.5 0 0 1-6.14-1.65zM2.34 7.9A4.49 4.49 0 0 1 4.7 5.92v5.68a.79.79 0 0 0 .39.68l5.81 3.35-2.02 1.17a.08.08 0 0 1-.07 0L3.98 14a4.5 4.5 0 0 1-1.64-6.1zm16.6 3.86-5.83-3.37 2.02-1.16a.08.08 0 0 1 .07 0l4.83 2.79a4.49 4.49 0 0 1-.69 8.1v-5.68a.8.8 0 0 0-.4-.68zm2.01-3.02-.14-.09-4.77-2.78a.78.78 0 0 0-.79 0L9.41 9.23V6.9a.07.07 0 0 1 .03-.06l4.83-2.79a4.5 4.5 0 0 1 6.68 4.66zM8.31 12.86l-2.02-1.16a.08.08 0 0 1-.04-.06V6.07a4.5 4.5 0 0 1 7.38-3.45l-.14.08L8.7 5.46a.8.8 0 0 0-.39.68v6.72zm1.1-2.37 2.6-1.5 2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/></svg></span><span>ChatGPT</span></button>
+        <button type="button" data-ai-url="https://claude.ai/new?q=" class="council-ext-btn py-1.5 px-1 rounded-lg hud-btn text-[10px] font-bold flex flex-col items-center gap-1"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0" style="background:#D97757"><svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4M8.5 3.8l7 16.4M15.5 3.8l-7 16.4M3.8 8.5l16.4 7M20.2 8.5l-16.4 7"/></svg></span><span>Claude</span></button>
+        <button type="button" data-ai-url="https://www.perplexity.ai/search?q=" class="council-ext-btn py-1.5 px-1 rounded-lg hud-btn text-[10px] font-bold flex flex-col items-center gap-1"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-950 border border-slate-700 text-white shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M6 4l6 6 6-6M6 4v7h12V4M6 13l6-3 6 3v7l-6-4-6 4v-7z"/></svg></span><span>Perplexity</span></button>
+        <button type="button" data-ai-url="https://gemini.google.com/app" class="council-ext-btn py-1.5 px-1 rounded-lg hud-btn text-[10px] font-bold flex flex-col items-center gap-1"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24"><defs><linearGradient id="gemGradBtn" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#EA4335"/><stop offset="35%" stop-color="#FBBC05"/><stop offset="65%" stop-color="#34A853"/><stop offset="100%" stop-color="#4285F4"/></linearGradient></defs><path fill="url(#gemGradBtn)" d="M12 2C12 7.5 16.5 12 22 12C16.5 12 12 16.5 12 22C12 16.5 7.5 12 2 12C7.5 12 12 7.5 12 2Z"/></svg></span><span>Gemini</span></button>
+        <button type="button" data-ai-url="https://www.google.com/search?q=" class="council-ext-btn py-1.5 px-1 rounded-lg hud-btn text-[10px] font-bold flex flex-col items-center gap-1"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.74 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6a5.65 5.65 0 0 1-2.45 3.71v3.07h3.96c2.32-2.14 3.63-5.29 3.63-9.02z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.96-3.07c-1.1.74-2.5 1.18-4.15 1.18-3.19 0-5.9-2.15-6.87-5.05H1.05v3.17A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.13 14.1a7.2 7.2 0 0 1 0-4.2V6.73H1.05a12 12 0 0 0 0 10.54l4.08-3.17z"/><path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0A12 12 0 0 0 1.05 6.73l4.08 3.17c.97-2.9 3.68-5.15 6.87-5.15z"/></svg></span><span>Google</span></button>
       </div>
     </div>
     <div id="councilResults" class="space-y-2.5 pb-4"></div>
@@ -372,9 +372,9 @@
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <button type="button" data-url="https://labs.google/fx/tools/flow" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left"><span class="text-xs font-bold text-cyan-300 block">Google Flow</span><span class="text-[10px] text-cyan-400/75">AI वीडियो एडिटर</span></button>
         <button type="button" data-url="https://app.leonardo.ai/" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left"><span class="text-xs font-bold text-cyan-300 block">Leonardo AI</span><span class="text-[10px] text-cyan-400/75">फोटो एडिटर</span></button>
-        <button type="button" data-url="https://chatgpt.com/" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left"><span class="text-xs font-bold text-cyan-300 block">ChatGPT</span><span class="text-[10px] text-cyan-400/75">OpenAI</span></button>
-        <button type="button" data-url="https://claude.ai/" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left"><span class="text-xs font-bold text-cyan-300 block">Claude</span><span class="text-[10px] text-cyan-400/75">Anthropic</span></button>
-        <button type="button" data-url="https://www.perplexity.ai/" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left"><span class="text-xs font-bold text-cyan-300 block">Perplexity</span><span class="text-[10px] text-cyan-400/75">AI रिसर्च</span></button>
+        <button type="button" data-url="https://chatgpt.com/" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left flex items-center gap-2"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white text-black shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M22.28 9.82a5.98 5.98 0 0 0-.51-4.91 6.05 6.05 0 0 0-6.51-2.9A6.07 6.07 0 0 0 4.98 4.18a5.98 5.98 0 0 0-4 2.9 6.05 6.05 0 0 0 .74 7.1 5.98 5.98 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.51 2.9 5.98 5.98 0 0 0 4.52 2.01 6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.75-7.07zM13.26 22.43a4.48 4.48 0 0 1-2.88-1.04l.14-.08 4.78-2.76a.8.8 0 0 0 .39-.68v-6.74l2.02 1.17a.07.07 0 0 1 .04.06v5.58a4.5 4.5 0 0 1-4.49 4.49zM3.6 18.3a4.47 4.47 0 0 1-.53-3.01l.14.08 4.78 2.76a.78.78 0 0 0 .78 0l5.84-3.37v2.33a.08.08 0 0 1-.03.06L9.74 19.95a4.5 4.5 0 0 1-6.14-1.65zM2.34 7.9A4.49 4.49 0 0 1 4.7 5.92v5.68a.79.79 0 0 0 .39.68l5.81 3.35-2.02 1.17a.08.08 0 0 1-.07 0L3.98 14a4.5 4.5 0 0 1-1.64-6.1zm16.6 3.86-5.83-3.37 2.02-1.16a.08.08 0 0 1 .07 0l4.83 2.79a4.49 4.49 0 0 1-.69 8.1v-5.68a.8.8 0 0 0-.4-.68zm2.01-3.02-.14-.09-4.77-2.78a.78.78 0 0 0-.79 0L9.41 9.23V6.9a.07.07 0 0 1 .03-.06l4.83-2.79a4.5 4.5 0 0 1 6.68 4.66zM8.31 12.86l-2.02-1.16a.08.08 0 0 1-.04-.06V6.07a4.5 4.5 0 0 1 7.38-3.45l-.14.08L8.7 5.46a.8.8 0 0 0-.39.68v6.72zm1.1-2.37 2.6-1.5 2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/></svg></span><div><span class="text-xs font-bold text-cyan-300 block">ChatGPT</span><span class="text-[10px] text-cyan-400/75">OpenAI</span></div></button>
+        <button type="button" data-url="https://claude.ai/" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left flex items-center gap-2"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0" style="background:#D97757"><svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4M8.5 3.8l7 16.4M15.5 3.8l-7 16.4M3.8 8.5l16.4 7M20.2 8.5l-16.4 7"/></svg></span><div><span class="text-xs font-bold text-cyan-300 block">Claude</span><span class="text-[10px] text-cyan-400/75">Anthropic</span></div></button>
+        <button type="button" data-url="https://www.perplexity.ai/" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left flex items-center gap-2"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-950 border border-slate-700 text-white shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M6 4l6 6 6-6M6 4v7h12V4M6 13l6-3 6 3v7l-6-4-6 4v-7z"/></svg></span><div><span class="text-xs font-bold text-cyan-300 block">Perplexity</span><span class="text-[10px] text-cyan-400/75">AI रिसर्च</span></div></button>
         <button type="button" data-url="https://m.youtube.com/" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left"><span class="text-xs font-bold text-cyan-300 block">YouTube</span><span class="text-[10px] text-cyan-400/75">वीडियो</span></button>
         <button type="button" data-url="https://lens.google.com/" class="hub-link-btn hud-btn rounded-xl p-2.5 text-left"><span class="text-xs font-bold text-cyan-300 block">Google Lens</span><span class="text-[10px] text-cyan-400/75">विज़ुअल सर्च</span></button>
         <button type="button" id="hubVideoCallBtn" class="hud-btn rounded-xl p-2.5 text-left"><span class="text-xs font-bold text-cyan-300 block">Live Video Call</span><span class="text-[10px] text-cyan-400/75">लाइव कैमरा AI</span></button>
@@ -905,6 +905,25 @@
         const cleanRaw = raw.replace(/^(?:हे\s*सखा|हे\s*सका|हेलो\s*सखा|हेलो\s*सका|ही\s*शक|हे\s*शक|भाई\s*सखा|सखा|सका|शक|hey\s*sakha|hello\s*sakha|ok\s*sakha|sakha|saka)[,\s]*/i, '').trim();
         const t = cleanRaw.toLowerCase();
 
+
+
+        // Mark-LVIII Routines System
+        if (t.includes('स्टडी रूटीन') || t.includes('study routine') || t.includes('पढ़ाई रूटीन')) {
+          if (hasBridge() && window.SakhaBridge.setVolumePercent) window.SakhaBridge.setVolumePercent(30);
+          return 'स्टडी रूटीन चालू: वॉल्यूम 30% कर दिया है। बोलो किस विषय (Class 11th / आयुर्वेद) का क्विज़ या नोट्स शुरू करें?';
+        }
+        if (t.includes('मॉर्निंग रूटीन') || t.includes('morning routine') || t.includes('सुबह का रूटीन')) {
+          const nowStr = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
+          let batStr = '';
+          if (hasBridge() && window.SakhaBridge.getDeviceStats) {
+            try { batStr = ' | बैटरी: ' + (JSON.parse(window.SakhaBridge.getDeviceStats()).battery ?? '?') + '%'; } catch (_) {}
+          }
+          return 'मॉर्निंग रूटीन: अभी ' + nowStr + ' बजे हैं' + batStr + '। आज के मुख्य टारगेट के लिए तैयार हो जाओ!';
+        }
+        if (t.includes('नाइट रूटीन') || t.includes('night routine') || t.includes('सोने का रूटीन')) {
+          if (hasBridge() && window.SakhaBridge.setVolumePercent) window.SakhaBridge.setVolumePercent(15);
+          return 'नाइट रूटीन चालू: मीडिया वॉल्यूम 15% कर दिया है। शुभ रात्रि भाई!';
+        }
 
         if (t.includes('लगातार सुनो') || t.includes('बातचीत चालू') || t.includes('continuous voice')) {
           state.continuousVoice = true;
@@ -1453,6 +1472,46 @@
         }
       }
 
+
+      async function runMark58Quiz(topic) {
+        const qPrompt = 'Create a 5-question multiple choice quiz in Hindi on: "' + topic + '". Return ONLY valid JSON array: [{"q":"...","opts":["A","B","C","D"],"ans":0,"note":"1 line explanation"}].';
+        const raw = await callGeminiOnce(qPrompt, 'You are an expert Indian teacher. Return strict JSON array only.');
+        const m = raw.match(/\[[\s\S]*\]/);
+        if (!m) throw new Error('Quiz JSON parse failed');
+        const items = JSON.parse(m[0]).slice(0, 5);
+        const box = document.createElement('div');
+        box.className = 'hud-panel rounded-2xl p-3 space-y-2.5 my-2 border border-cyan-400/40';
+        box.innerHTML = '<div class="text-xs font-bold text-cyan-300">📝 Mark-LVIII क्विज़: ' + topic + '</div>';
+        items.forEach((it, idx) => {
+          const qDiv = document.createElement('div');
+          qDiv.className = 'bg-[#020c1b] rounded-xl p-2.5 space-y-1.5';
+          qDiv.innerHTML = '<div class="text-xs text-white font-semibold">' + (idx + 1) + '. ' + it.q + '</div>';
+          const optWrap = document.createElement('div');
+          optWrap.className = 'grid grid-cols-1 gap-1';
+          const noteEl = document.createElement('div');
+          noteEl.className = 'hidden text-[11px] text-cyan-300 pt-1';
+          (it.opts || []).forEach((op, oi) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-cyan-500/30 text-cyan-100';
+            btn.textContent = op;
+            btn.onclick = () => {
+              const ok = oi === Number(it.ans);
+              btn.className = 'text-left text-[11px] px-2.5 py-1.5 rounded-lg font-bold ' + (ok ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white');
+              noteEl.textContent = (ok ? '✅ सही! ' : '❌ सही उत्तर: ' + (it.opts[it.ans] || '') + ' — ') + (it.note || '');
+              noteEl.classList.remove('hidden');
+            };
+            optWrap.appendChild(btn);
+          });
+          qDiv.appendChild(optWrap);
+          qDiv.appendChild(noteEl);
+          box.appendChild(qDiv);
+        });
+        messagesContainer.appendChild(box);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        return 'मैंने "' + topic + '" पर 5 सवालों का इंटरैक्टिव क्विज़ स्क्रीन पर दे दिया है — टैप करके जवाब दो!';
+      }
+
       async function sendToGemini(userText) {
         openView('chat');
         const nr = !state.pendingImage ? tryNativeVoiceCommand(userText) : null;
@@ -1486,6 +1545,21 @@
           if (hasBridge() && window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(replies[4].replace(/\*\*/g, '').slice(0, 260));
           return;
         }
+        const quizMatch = userText.match(/(?:क्विज़|quiz|टेस्ट लो|test lo)\s*(?:बनाओ|लो|शुरू करो|on|of|का|के)?[:\s-]*(.+)?/i);
+        if (quizMatch && (userText.toLowerCase().includes('क्विज़') || userText.toLowerCase().includes('quiz') || userText.toLowerCase().includes('टेस्ट लो')) && state.apiKey.trim()) {
+          const topic = (quizMatch[1] || 'Class 11th Science').trim();
+          state.history.push({ role: 'user', text: userText });
+          renderMessages();
+          try {
+            const qMsg = await runMark58Quiz(topic);
+            state.history.push({ role: 'model', text: qMsg });
+            if (state.autoSpeak) speakText(qMsg);
+          } catch (qe) {
+            showToast('क्विज़ एरर: ' + qe.message, 'error');
+          }
+          return;
+        }
+
         if (!state.pendingImage && isPhoneAutomationRequest(userText) && state.apiKey.trim()) {
           state.history.push({ role: 'user', text: userText });
           renderMessages();
