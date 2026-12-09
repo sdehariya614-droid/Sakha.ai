@@ -905,6 +905,17 @@
         const cleanRaw = raw.replace(/^(?:हे\s*सखा|हे\s*सका|हेलो\s*सखा|हेलो\s*सका|ही\s*शक|हे\s*शक|भाई\s*सखा|सखा|सका|शक|hey\s*sakha|hello\s*sakha|ok\s*sakha|sakha|saka)[,\s]*/i, '').trim();
         const t = cleanRaw.toLowerCase();
 
+
+        if (t.includes('लगातार सुनो') || t.includes('बातचीत चालू') || t.includes('continuous voice')) {
+          state.continuousVoice = true;
+          setTimeout(() => { if (hasBridge() && window.SakhaBridge.startNativeVoiceInput) window.SakhaBridge.startNativeVoiceInput(); }, 1800);
+          return 'लगातार बातचीत मोड चालू हो गया है — अब हर जवाब के बाद मैं खुद सुनूँगा। बंद करने के लिए "लगातार बंद करो" बोलें।';
+        }
+        if (t.includes('लगातार बंद') || t.includes('बातचीत बंद') || t.includes('stop continuous')) {
+          state.continuousVoice = false;
+          return 'लगातार बातचीत मोड बंद कर दिया है।';
+        }
+
         const ytDirect = cleanRaw.match(/(?:youtube|यूट्यूब|युटुब|युट्युब|गाना|वीडियो).*?(?:सर्च|search|चलाओ|बजाओ|play|ढूंढो|खोजो)[\s:,-]*(.+)|(.+?)\s+(?:सर्च मारो|सर्च करो|चलाओ|बजाओ)\s*(?:youtube|यूट्यूब|युटुब)?$/i);
         if (ytDirect && hasBridge() && window.SakhaBridge.searchYouTube) {
           const q = (ytDirect[1] || ytDirect[2] || '').replace(/(?:गाना|सॉन्ग|वीडियो|यूट्यूब में|youtube में|में जाओ|जाकर|और|सर्च मारो|सर्च करो|चलाओ|बजाओ)/gi, ' ').replace(/\s+/g, ' ').trim();
@@ -1296,7 +1307,7 @@
           'जाकर', 'जाओ', 'खोलकर', 'निकालो', 'निकाल', 'वेबसाइट', 'लिंक', 'चलाओ', 'बजाओ',
           'भेजो', 'कर दो', 'कर दे', 'दबाओ', 'टच', 'फॉलो', 'अनफॉलो', 'डाउनलोड', 'स्क्रॉल',
           'टाइप', 'सर्च', 'पेपर', 'imp ', 'important', 'question',
-          'open ', 'click ', 'tap ', 'scroll ', 'type ', 'search ', 'play ', 'follow', 'unfollow', 'download'
+          'स्क्रीन पढ़', 'स्क्रीन समझ', 'जवाब बता', 'जाना है', 'सर्च मार', 'आईडी', 'इंस्टा', 'इंस्टाग्राम', 'तुझे', 'वहां', 'वहाँ', 'फिर', 'open ', 'click ', 'tap ', 'scroll ', 'type ', 'search ', 'play ', 'follow', 'unfollow', 'download'
         ];
         if (strongActions.some((w) => t.includes(w))) return true;
         return false;
@@ -1307,7 +1318,8 @@
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const logs = [];
         let webMemory = '';
-
+        if (window.SakhaBridge.setTouchGuard) window.SakhaBridge.setTouchGuard(true, 'सखा काम कर रहा है — टच सुरक्षित');
+        try {
         for (let step = 1; step <= 10; step++) {
           const screenJson = (hasA11y && window.SakhaBridge.getInteractiveScreenJson)
             ? window.SakhaBridge.getInteractiveScreenJson()
@@ -1436,6 +1448,9 @@
           await sleep(1600);
         }
         return logs.join('\n') || 'काम पूरा करने की कोशिश की गई।';
+        } finally {
+          if (window.SakhaBridge.setTouchGuard) window.SakhaBridge.setTouchGuard(false, '');
+        }
       }
 
       async function sendToGemini(userText) {
@@ -1528,6 +1543,9 @@
           }
           state.history.push({ role: 'model', text: rt || 'जवाब खाली आया।' }); if (safeGet('sakha_incognito', 'false') !== 'true') safeSet(KEYS.HISTORY, JSON.stringify(state.history.slice(-30))); renderMessages();
           if (state.autoSpeak) speakText(rt);
+          if (state.continuousVoice && hasBridge() && window.SakhaBridge.startNativeVoiceInput) {
+            setTimeout(() => { if (state.continuousVoice && !state.isLoading) window.SakhaBridge.startNativeVoiceInput(); }, 3500);
+          }
         } catch (err) {
           const fb = builtInOfflineAnswer(userText);
           state.history.push({ role: 'model', text: fb }); renderMessages();
