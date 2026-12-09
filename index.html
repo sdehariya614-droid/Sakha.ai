@@ -905,6 +905,15 @@
         const cleanRaw = raw.replace(/^(?:हे\s*सखा|हे\s*सका|हेलो\s*सखा|हेलो\s*सका|ही\s*शक|हे\s*शक|भाई\s*सखा|सखा|सका|शक|hey\s*sakha|hello\s*sakha|ok\s*sakha|sakha|saka)[,\s]*/i, '').trim();
         const t = cleanRaw.toLowerCase();
 
+        const ytDirect = cleanRaw.match(/(?:youtube|यूट्यूब|युटुब|युट्युब|गाना|वीडियो).*?(?:सर्च|search|चलाओ|बजाओ|play|ढूंढो|खोजो)[\s:,-]*(.+)|(.+?)\s+(?:सर्च मारो|सर्च करो|चलाओ|बजाओ)\s*(?:youtube|यूट्यूब|युटुब)?$/i);
+        if (ytDirect && hasBridge() && window.SakhaBridge.searchYouTube) {
+          const q = (ytDirect[1] || ytDirect[2] || '').replace(/(?:गाना|सॉन्ग|वीडियो|यूट्यूब में|youtube में|में जाओ|जाकर|और|सर्च मारो|सर्च करो|चलाओ|बजाओ)/gi, ' ').replace(/\s+/g, ' ').trim();
+          if (q.length >= 2) {
+            window.SakhaBridge.searchYouTube(q);
+            return 'YouTube में "' + q + '" सर्च कर दिया है!';
+          }
+        }
+
         const runMatch = t.match(/^(?:कमांड चलाओ|टर्मक्स में चलाओ|kali में चलाओ|run cmd|run)\s+(.+)$/i);
         if (runMatch) {
           const cmd = cleanRaw.replace(/^(कमांड चलाओ|टर्मक्स में चलाओ|kali में चलाओ|run cmd|run)\s+/i, '').trim();
@@ -916,7 +925,7 @@
 
         // Open any saved custom website/app or built-in site by voice (works in Chrome & APK)
         const isMultiStep = t.includes(' और ') || t.includes(' एंड ') || t.includes(' and ') || t.includes(' सर्च') || t.includes(' search') || t.includes(' में ');
-        const openMatch = !isMultiStep ? t.match(/^(?:(?:open|ओपन)(?:\s+(?:the|द))?\s+([a-z0-9._\s\u0900-\u097f-]+)|([a-z0-9._\s\u0900-\u097f-]+?)\s+(?:खोलो|ओपन|चालू करो|open))$/i) : null;
+        const openMatch = !isMultiStep ? t.match(/^(?:(?:open|ओपन|ऊपर)(?:\s+(?:the|द))?\s+([a-z0-9._\s\u0900-\u097f-]+)|([a-z0-9._\s\u0900-\u097f-]+?)\s+(?:खोलो|ओपन|चालू करो|open))$/i) : null;
         if (openMatch) {
           let target = (openMatch[1] || openMatch[2] || '').trim();
           const saved = (state.customLinks || []).find((x) => x.name.toLowerCase() === target || x.name.toLowerCase().includes(target));
@@ -1283,40 +1292,63 @@
       function isPhoneAutomationRequest(text) {
         if (!hasBridge()) return false;
         const t = text.toLowerCase();
-        const triggers = [
-          'जाकर', 'खोलकर', 'निकालो', 'वेबसाइट', 'चलाओ', 'भेजो', 'कर दो', 'कर दे',
-          'दबाओ', 'टच', 'फॉलो', 'अनफॉलो', 'डाउनलोड', 'स्क्रॉल', 'टाइप',
+        const strongActions = [
+          'जाकर', 'जाओ', 'खोलकर', 'निकालो', 'निकाल', 'वेबसाइट', 'लिंक', 'चलाओ', 'बजाओ',
+          'भेजो', 'कर दो', 'कर दे', 'दबाओ', 'टच', 'फॉलो', 'अनफॉलो', 'डाउनलोड', 'स्क्रॉल',
+          'टाइप', 'सर्च', 'पेपर', 'imp ', 'important', 'question',
           'open ', 'click ', 'tap ', 'scroll ', 'type ', 'search ', 'play ', 'follow', 'unfollow', 'download'
         ];
-        const infoOnly = ['क्या है', 'कौन है', 'कब ', 'क्यों ', 'समझाओ', 'बताओ', 'लिखो', 'कविता', 'निबंध', 'अर्थ'];
-        if (infoOnly.some((w) => t.includes(w)) && !t.includes('वेबसाइट') && !t.includes('ऐप') && !t.includes('स्क्रीन')) return false;
-        return triggers.some((w) => t.includes(w));
+        if (strongActions.some((w) => t.includes(w))) return true;
+        return false;
       }
 
       async function runUniversalPhoneAgent(goal) {
-        if (!window.SakhaBridge.isAccessibilityEnabled || !window.SakhaBridge.isAccessibilityEnabled()) {
-          const msg = 'पूरे फोन को कंट्रोल करने के लिए पहले Accessibility सेटिंग में सखा को ऑन करें।';
-          if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
-          return msg;
-        }
+        const hasA11y = !!(window.SakhaBridge.isAccessibilityEnabled && window.SakhaBridge.isAccessibilityEnabled());
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const logs = [];
-        for (let step = 1; step <= 8; step++) {
-          const screenJson = window.SakhaBridge.getInteractiveScreenJson ? window.SakhaBridge.getInteractiveScreenJson() : '{}';
+        let webMemory = '';
+
+        for (let step = 1; step <= 10; step++) {
+          const screenJson = (hasA11y && window.SakhaBridge.getInteractiveScreenJson)
+            ? window.SakhaBridge.getInteractiveScreenJson()
+            : '{"accessibility":"off"}';
           if (screenJson.includes('"blocked":true')) {
             const msg = 'यह सुरक्षित UPI या Settings स्क्रीन है। सुरक्षा के लिए आगे आप खुद करें।';
             if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
             logs.push('Step ' + step + ': ' + msg);
             break;
           }
-          const sys = 'You are SAKHA Android Screen Agent. Decide the SINGLE next UI action for the user goal. Return ONLY valid JSON (no markdown) with keys: action (open_app|open_url|click|tap|type|scroll|nav|download_pdf|ask_user|done), target (string), xPct (0-1), yPct (0-1), submit (boolean), say (short Hindi sentence telling user what you are doing). Never guess passwords or bypass captcha—use ask_user.';
-          const prompt = 'Goal: ' + goal + '\nStep: ' + step + '/8\nPrevious steps: ' + (logs.slice(-3).join(' | ') || 'none') + '\nCurrent Screen JSON: ' + screenJson.slice(0, 3200);
+
+          const sys = [
+            'You are SAKHA 3-in-1 Mixture Agent (AI Brain + Web/Link Reader + Android Screen Controller).',
+            'You can think, search the web, open & read inside webpage links, download PDFs, AND control Android apps/screens.',
+            'Return ONLY valid JSON (no markdown) with keys:',
+            '- action: search_web | read_webpage | download_pdf | open_app | open_url | click | tap | type | scroll | nav | ask_user | done',
+            '- target: string (search query for search_web, full URL for read_webpage/open_url, URL or query for download_pdf, app name for open_app, visible text for click, text for type, up/down for scroll, back/home/recents for nav)',
+            '- xPct: number (0-1, only for tap), yPct: number (0-1, only for tap), submit: boolean (for type)',
+            '- say: short Hindi sentence telling the user what you are doing right now.',
+            '- answer: (for action="done") complete, helpful Hindi answer with extracted questions, steps, or links.',
+            'RULES:',
+            '1) For web research / finding questions / reading links / PDFs: prefer search_web -> read_webpage -> download_pdf -> done.',
+            '2) For opening apps or searching inside YouTube/Spotify/etc: use open_app -> type/click/tap -> done.',
+            '3) Never guess passwords or bypass captcha—use ask_user.'
+          ].join('\n');
+
+          const prompt = [
+            'Goal: ' + goal,
+            'Step: ' + step + '/10',
+            'AccessibilityEnabled: ' + hasA11y,
+            'Previous steps: ' + (logs.slice(-4).join(' | ') || 'none'),
+            webMemory ? ('Web Research Context:\n' + webMemory.slice(0, 4200)) : '',
+            'Current Screen JSON: ' + screenJson.slice(0, 2600)
+          ].filter(Boolean).join('\n');
+
           let raw = '';
           try {
             let b64 = '';
             try {
               const parsed = JSON.parse(screenJson);
-              if ((!parsed.elements || parsed.elements.length < 2) && window.SakhaBridge.captureScreenBase64) {
+              if (hasA11y && (!parsed.elements || parsed.elements.length < 2) && window.SakhaBridge.captureScreenBase64) {
                 b64 = window.SakhaBridge.captureScreenBase64() || '';
               }
             } catch (_) {}
@@ -1339,28 +1371,69 @@
           } catch (e) {
             return 'AI एजेंट एरर: ' + (e.message || 'कनेक्शन जांचें');
           }
+
           const m = raw.match(/\{[\s\S]*\}/);
           if (!m) { logs.push(raw); break; }
           let act;
           try { act = JSON.parse(m[0]); } catch (e) { logs.push(raw); break; }
+
           if (act.say) {
             if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(act.say);
             if (window.SakhaBridge.showOverlayCard) window.SakhaBridge.showOverlayCard('सखा (Step ' + step + '): ' + act.say);
             logs.push('Step ' + step + ': ' + act.say);
           }
-          if (act.action === 'done' || act.action === 'ask_user') break;
-          if (act.action === 'open_app' && act.target) window.SakhaBridge.launchAppByName(act.target);
-          else if (act.action === 'open_url' && act.target) openLinkOrApp('web', act.target, 'Sakha Agent');
-          else if (act.action === 'click' && act.target) window.SakhaBridge.clickTextOnScreen(act.target);
-          else if (act.action === 'tap') window.SakhaBridge.tapScreenPercent(Number(act.xPct) || 0.5, Number(act.yPct) || 0.5);
-          else if (act.action === 'type' && act.target) window.SakhaBridge.typeInActiveApp(act.target, act.submit !== false);
-          else if (act.action === 'scroll') window.SakhaBridge.scrollScreen(act.target === 'up' ? 'up' : 'down');
-          else if (act.action === 'nav') window.SakhaBridge.globalAction(act.target || 'back');
-          else if (act.action === 'download_pdf' && act.target && window.SakhaBridge.searchAndDownloadPdf) {
-            const dr = window.SakhaBridge.searchAndDownloadPdf(act.target, 3);
-            logs.push('Download: ' + dr);
+
+          if (act.action === 'done') {
+            const finalAns = (act.answer && act.answer.trim()) ? act.answer.trim() : logs.join('\n');
+            if (window.SakhaBridge.speakNative) {
+              window.SakhaBridge.speakNative((act.say || finalAns).slice(0, 320));
+            }
+            return finalAns;
           }
-          await sleep(1700);
+          if (act.action === 'ask_user') break;
+
+          if (act.action === 'search_web' && act.target) {
+            const resJson = window.SakhaBridge.searchWebResults ? window.SakhaBridge.searchWebResults(act.target) : '[]';
+            webMemory = 'Search results for "' + act.target + '":\n' + resJson;
+            logs.push('WebSearch: ' + act.target);
+            continue;
+          } else if (act.action === 'read_webpage' && act.target) {
+            const pageJson = window.SakhaBridge.fetchWebPageSummary ? window.SakhaBridge.fetchWebPageSummary(act.target) : '{}';
+            webMemory = 'Webpage "' + act.target + '":\n' + pageJson;
+            logs.push('ReadPage: ' + act.target);
+            continue;
+          } else if (act.action === 'download_pdf' && act.target) {
+            if (/^https?:\/\//i.test(act.target) && window.SakhaBridge.downloadFile) {
+              const fn = 'Sakha_' + Date.now() + '.pdf';
+              const dr = window.SakhaBridge.downloadFile(act.target, fn, 'application/pdf');
+              logs.push('DownloadPDF: ' + dr);
+              webMemory += '\nDownload status: ' + dr;
+            } else if (window.SakhaBridge.searchAndDownloadPdf) {
+              const dr = window.SakhaBridge.searchAndDownloadPdf(act.target, 3);
+              logs.push('DownloadPDF: ' + dr);
+              webMemory += '\nDownload status: ' + dr;
+            }
+            continue;
+          } else if (act.action === 'open_app' && act.target) {
+            window.SakhaBridge.launchAppByName(act.target);
+          } else if (act.action === 'open_url' && act.target) {
+            openLinkOrApp('web', act.target, 'Sakha Agent');
+          } else if (!hasA11y && ['click', 'tap', 'type', 'scroll', 'nav'].includes(act.action)) {
+            const msg = 'स्क्रीन पर क्लिक/स्क्रॉल करने के लिए Settings → Accessibility में Sakha AI को ऑन करें।';
+            if (window.SakhaBridge.speakNative) window.SakhaBridge.speakNative(msg);
+            return msg;
+          } else if (act.action === 'click' && act.target) {
+            window.SakhaBridge.clickTextOnScreen(act.target);
+          } else if (act.action === 'tap') {
+            window.SakhaBridge.tapScreenPercent(Number(act.xPct) || 0.5, Number(act.yPct) || 0.5);
+          } else if (act.action === 'type' && act.target) {
+            window.SakhaBridge.typeInActiveApp(act.target, act.submit !== false);
+          } else if (act.action === 'scroll') {
+            window.SakhaBridge.scrollScreen(act.target === 'up' ? 'up' : 'down');
+          } else if (act.action === 'nav') {
+            window.SakhaBridge.globalAction(act.target || 'back');
+          }
+          await sleep(1600);
         }
         return logs.join('\n') || 'काम पूरा करने की कोशिश की गई।';
       }
@@ -1732,9 +1805,11 @@
       });
 
       window.onSakhaVoiceResult = function (txt) {
-        if (!txt) return;
-        promptInput.value = txt; hudPromptInput.value = txt;
-        sendToGemini(txt);
+        if (!txt || !txt.trim()) return;
+        const clean = txt.trim();
+        promptInput.value = ''; hudPromptInput.value = '';
+        showToast('सखा सुन लिया: ' + clean.slice(0, 45), 'info');
+        sendToGemini(clean);
       };
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       let rec = null;
